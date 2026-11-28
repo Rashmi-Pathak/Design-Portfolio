@@ -4,6 +4,7 @@ import { Preload, useTexture, Text, PerformanceMonitor } from '@react-three/drei
 import * as THREE from 'three';
 
 import Preloader from './components/dom/Preloader';
+import IntroVideo from './components/dom/IntroVideo';
 import PaperTransition from './components/dom/PaperTransition';
 import { AudioProvider, useAudio } from './context/AudioManager';
 import { initAudio } from './utils/audioManager';
@@ -13,6 +14,114 @@ import { SiteConfigProvider, useSiteConfig, useTheme } from './context/SiteConfi
 import NavigationUI from './components/ui/NavigationUI';
 import GlobalOverlay from './components/ui/GlobalOverlay';
 import ScreenReaderOverlay from './components/ui/ScreenReaderOverlay';
+import CreativeSkyHUD from './components/canvas/rooms/About/CreativeSkyHUD';
+import NeelaCircusPage from './components/dom/neela-circus/NeelaCircusPage';
+import BeyondRedPage from './components/dom/beyond-red/BeyondRedPage';
+import LullabyPage from './components/dom/lullaby/LullabyPage';
+import DesiDreamscapePage from './components/dom/desi-dreamscape/DesiDreamscapePage';
+import GulabiSeherPage from './components/dom/gulabi-seher/GulabiSeherPage';
+import LaDolceVitaPage from './components/dom/la-dolce-vita/LaDolceVitaPage';
+import ContactPage from './components/dom/contact/ContactPage';
+
+const AboutCreativeSkyOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'about' || exitRequested || isTeleporting) return null;
+  return <CreativeSkyHUD onExit={requestExit} />;
+};
+
+const NeelaCircusOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'archive') return null;
+  return (
+    <NeelaCircusPage
+      onExit={requestExit}
+      isExiting={exitRequested || isTeleporting}
+    />
+  );
+};
+
+const BeyondRedOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'beyond-red') return null;
+  return (
+    <BeyondRedPage
+      onExit={requestExit}
+      isExiting={exitRequested || isTeleporting}
+    />
+  );
+};
+
+const CanvasOverlayPauseBridge = () => {
+  const { currentRoom, exitRequested, isTeleporting } = useScene();
+  const setFrameloop = useThree((state) => state.setFrameloop);
+
+  useEffect(() => {
+    const isOverlayRoom =
+      currentRoom === 'lullaby' ||
+      currentRoom === 'beyond-red' ||
+      currentRoom === 'archive' ||
+      currentRoom === 'desi-dreamscape' ||
+      currentRoom === 'studio' ||
+      currentRoom === 'gulabi-sheher' ||
+      currentRoom === 'la-dolce-vita' ||
+      currentRoom === 'contact';
+    const shouldPause = isOverlayRoom && !exitRequested && !isTeleporting;
+    setFrameloop(shouldPause ? 'never' : 'always');
+    return () => setFrameloop('always');
+  }, [currentRoom, exitRequested, isTeleporting, setFrameloop]);
+
+  return null;
+};
+
+const LullabyOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'lullaby') return null;
+  return (
+    <LullabyPage
+      onExit={requestExit}
+      isExiting={exitRequested || isTeleporting}
+    />
+  );
+};
+
+const DesiDreamscapeOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'desi-dreamscape' && currentRoom !== 'studio') return null;
+  return (
+    <DesiDreamscapePage
+      onExit={requestExit}
+      isExiting={exitRequested || isTeleporting}
+    />
+  );
+};
+
+const GulabiSeherOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'gulabi-sheher') return null;
+  return (
+    <GulabiSeherPage
+      onExit={requestExit}
+      isExiting={exitRequested || isTeleporting}
+    />
+  );
+};
+
+const LaDolceVitaOverlay = () => {
+  const { currentRoom, requestExit, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'la-dolce-vita') return null;
+  return (
+    <LaDolceVitaPage
+      onExit={requestExit}
+      isExiting={exitRequested || isTeleporting}
+    />
+  );
+};
+
+const ContactOverlay = () => {
+  const { currentRoom, exitRequested, isTeleporting } = useScene();
+  if (currentRoom !== 'contact') return null;
+  return <ContactPage isExiting={exitRequested || isTeleporting} />;
+};
 // 编辑框仅开发模式加载：生产构建中 import.meta.env.DEV === false，
 // 下面的 lazy(import(...)) 会被 rollup tree-shake 掉，编辑框代码不进入生产包。
 const ContentEditorPanel = import.meta.env.DEV
@@ -22,10 +131,12 @@ import { useDocumentMeta } from './hooks/useDocumentMeta';
 import posthog from 'posthog-js';
 
 // Initialize PostHog
-posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
-  api_host: import.meta.env.VITE_POSTHOG_HOST,
-  person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
-});
+if (import.meta.env.VITE_POSTHOG_KEY) {
+  posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
+    api_host: import.meta.env.VITE_POSTHOG_HOST,
+    person_profiles: 'identified_only',
+  });
+}
 
 // Lazy load the heavy 3D experience
 const Experience = lazy(() => import('./components/canvas/Experience'));
@@ -212,6 +323,7 @@ function AppContent() {
             >
               {/* Theme colors: clear color + fog from site config */}
               <SceneThemeBridge />
+              <CanvasOverlayPauseBridge />
 
               {/* Responsive camera: adjusts FOV/position Z on narrow viewports */}
               <ResponsiveCamera />
@@ -244,6 +356,14 @@ function AppContent() {
               <GlobalOverlay />
               <PaperTransition />
               <ScreenReaderOverlay />
+              <AboutCreativeSkyOverlay />
+              <NeelaCircusOverlay />
+              <BeyondRedOverlay />
+              <LullabyOverlay />
+              <DesiDreamscapeOverlay />
+              <GulabiSeherOverlay />
+              <LaDolceVitaOverlay />
+              <ContactOverlay />
               {/* dev-only 编辑框 */}
               {import.meta.env.DEV && ContentEditorPanel && (
                 <ContentEditorPanel />
@@ -251,11 +371,10 @@ function AppContent() {
             </>
           )}
 
-          {/* 2D Preloader */}
-          <Preloader
-            ready={sceneReady}
-            onComplete={() => setIsLoaded(true)}
-          />
+          {/* 5-Second Video Preloader — replaces old paper tear screen */}
+          {!isLoaded && (
+            <IntroVideo onComplete={() => setIsLoaded(true)} />
+          )}
         </div>
       </SceneProvider>
     </AudioProvider>

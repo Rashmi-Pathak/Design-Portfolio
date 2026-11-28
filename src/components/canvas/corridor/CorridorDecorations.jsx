@@ -1,3 +1,4 @@
+import HeritageLamp from './HeritageLamp';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { useTexture, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -104,7 +105,7 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
     const compileFramesRef = useRef(0);
     const hideDelayRef = useRef();
 
-    // Zapisujemy oryginalną pozycję i rotację na ścianie
+    // Original position & rotation on the corridor wall
     const originalPos = useMemo(() => new THREE.Vector3(
         frame.side === 'left' ? -wallX + (frame.offsetFromWall || 0) : wallX - (frame.offsetFromWall || 0),
         frame.y,
@@ -118,12 +119,10 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
     const [isHovered, setIsHovered] = useState(false);
     const [isInspected, setIsInspected] = useState(false);
 
-    // Sprawdzamy czy to urządzenie dotykowe (telefon/tablet) by całkowicie wyłączyć efekt hover i podnieść wydajność
     const isTouch = useMemo(() => isTouchDevice(), []);
-    // Zostawiamy też stary mechanizm żeby odłączyć na ekstremalnie wąskich ekranach w ogóle inspected
-    const isMobile = viewport.width < 5 || viewport.aspect < 0.8 || isTouch;
+    const isMobile = isTouch && (typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
-    // Kiedy komponent znika, na wszelki wypadek wyłączamy override
+    // Turn off camera override when component unmounts
     useEffect(() => {
         return () => {
             if (isInspected) {
@@ -133,11 +132,26 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
         };
     }, [isInspected, setCameraOverride]);
 
+    // Press Escape to return inspected frame to the wall
     useEffect(() => {
-        if (isHovered && !isMobile) document.body.style.cursor = 'pointer';
-        else document.body.style.cursor = 'auto';
-    }, [isHovered, isMobile]);
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape' && isInspected) {
+                setIsInspected(false);
+                if (setCameraOverride) setCameraOverride(false);
+                window.dispatchEvent(new CustomEvent('inspectChange', { detail: false }));
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isInspected, setCameraOverride]);
 
+    // Cursor pointer on hover or inspected
+    useEffect(() => {
+        if ((isHovered || isInspected) && !isMobile) document.body.style.cursor = 'pointer';
+        else document.body.style.cursor = 'auto';
+    }, [isHovered, isInspected, isMobile]);
+
+    // Color reveal transition on hover or inspect
     useEffect(() => {
         if (!frameMaterialRef.current) return;
 
@@ -149,7 +163,7 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
 
             gsap.to(frameMaterialRef.current, {
                 uProgress: 1.0,
-                duration: 0.8,
+                duration: 0.6,
                 ease: 'power2.out',
                 overwrite: true
             });
@@ -184,43 +198,45 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
         }
 
         if (isInspected) {
-            // Pozycja przed kamerą (bliżej)
+            // Float smoothly in front of the camera
             camera.getWorldDirection(tempCamDir);
 
-            // Obliczamy responsywny dystans (fluid responsive)
-            // Gdy aspekt (szerokość/wysokość) jest mniejszy (wąskie ekrany np. laptopy max 1.3), odsuwamy obraz dalej (np. 2.2)
-            // Gdy aspekt jest duży (ultrawide, 16:9 ~ 1.77), przysuwamy obraz bliżej (np. 1.5)
-            // clamp(1.5, 2.8)
-            const baseDistance = 1.3;
-            // Im mniejszy aspekt (węższy ekran), tym większa odległość
-            const aspectOffset = Math.max(0, 1.8 - viewport.aspect) * 1.5;
-            const distance = Math.min(2.8, Math.max(1.5, baseDistance + aspectOffset));
+            const baseDistance = 1.4;
+            const aspectOffset = Math.max(0, 1.8 - viewport.aspect) * 1.2;
+            const distance = Math.min(2.5, Math.max(1.3, baseDistance + aspectOffset));
 
-            // Punkt tuż przed kamerą (zwiększony dynamicznie - im więcej, tym dalej)
             tempPos.copy(camera.position).add(tempCamDir.multiplyScalar(distance));
-
-            // Rotacja zwracająca obraz bezpośrednio do kamery
             tempRot.copy(camera.quaternion);
 
-            // Efekt "3D Karty" na podstawie myszki
-            const tiltX = -state.pointer.y * 0.3;
-            const tiltY = state.pointer.x * 0.3;
+            // Responsive 3D Card tilt with mouse movement
+            const tiltX = -state.pointer.y * 0.35;
+            const tiltY = state.pointer.x * 0.35;
             tempEuler.set(tiltX, tiltY, 0);
             tempQuat.setFromEuler(tempEuler);
-
             tempRot.multiply(tempQuat);
 
-            // Lekko powiększamy obraz dla detalu
-            tempScale.set(1.2, 1.2, 1.2);
+            tempScale.set(1.25, 1.25, 1.25);
+        } else if (isHovered && !isMobile) {
+            // Hover tilt directly on the wall!
+            tempPos.copy(originalPos).add(new THREE.Vector3(frame.side === 'left' ? 0.06 : -0.06, 0, 0));
+            tempRot.setFromEuler(originalRot);
+
+            // Subtle dynamic card tilt when hovering on the wall
+            const tiltPitch = -state.pointer.y * 0.14;
+            const tiltYaw = (frame.side === 'left' ? 1 : -1) * state.pointer.x * 0.14;
+            tempEuler.set(tiltPitch, tiltYaw, 0);
+            tempQuat.setFromEuler(tempEuler);
+            tempRot.multiply(tempQuat);
+
+            tempScale.set(1.04, 1.04, 1.04);
         } else {
-            // Powrót na ścianę
+            // Return to rest position on wall
             tempPos.copy(originalPos);
             tempRot.setFromEuler(originalRot);
             tempScale.set(1, 1, 1);
         }
 
-        // Płynna interpolacja (lerp/slerp) w każdym oknie renderowania
-        const factor = delta * 6;
+        const factor = delta * 7;
         groupRef.current.position.lerp(tempPos, factor);
         groupRef.current.quaternion.slerp(tempRot, factor);
         groupRef.current.scale.lerp(tempScale, factor);
@@ -232,19 +248,17 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
             position={originalPos}
             rotation={originalRot}
         >
-            {/* INVISIBLE HITBOX to catch pointer events smoothly and prevent raycaster from jumping between meshes */}
+            {/* INVISIBLE HITBOX to catch pointer events smoothly */}
             <mesh
                 position={[0, 0, 0.05]}
                 onClick={(e) => {
                     e.stopPropagation();
-                    if (isMobile) return; // Całkowite wyłączenie na mobile
                     setIsInspected((prev) => {
                         const next = !prev;
-                        if (setCameraOverride) setCameraOverride(next); // Blokowanie / odblokowanie poruszania kamerą
+                        if (setCameraOverride) setCameraOverride(next);
                         window.dispatchEvent(new CustomEvent('inspectChange', { detail: next }));
                         return next;
                     });
-                    setIsHovered(false);
                 }}
                 onPointerEnter={(e) => {
                     e.stopPropagation();
@@ -255,34 +269,32 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
                     setIsHovered(false);
                 }}
             >
-                <planeGeometry args={[frame.width, frame.height]} />
-                <meshBasicMaterial color="#e0e0e0" transparent opacity={0} depthWrite={false} />
+                <planeGeometry args={[frame.width * 1.08, frame.height * 1.08]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
             </mesh>
 
-            {/* RAMKA PAINTED (behind sketch) */}
-            {!isTouch && (
-                <mesh ref={framePaintedRef} position={[0, 0, -0.001]} scale={[0.98, 0.98, 1]}>
-                    <planeGeometry args={[frame.width, frame.height]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={framePaintedTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        side={THREE.DoubleSide}
-                        roughness={0.9}
-                    />
-                </mesh>
-            )}
+            {/* RAMKA PAINTED (rich color revealed on hover/inspect) */}
+            <mesh ref={framePaintedRef} position={[0, 0, -0.001]} scale={[0.99, 0.99, 1]}>
+                <planeGeometry args={[frame.width, frame.height]} />
+                <meshBasicMaterial
+                    color="#ffffff"
+                    map={framePaintedTexture}
+                    transparent={true}
+                    alphaTest={0.08}
+                    side={THREE.DoubleSide}
+                />
+            </mesh>
 
             {/* RAMKA SKETCH OVERLAY (front) */}
             <mesh position={[0, 0, 0]}>
                 <planeGeometry args={[frame.width, frame.height]} />
-                <revealMaterial color="#e0e0e0"
+                <revealMaterial
+                    color="#ffffff"
                     ref={frameMaterialRef}
                     map={frameTexture}
                     transparent={true}
-                    alphaTest={0.1}
+                    alphaTest={0.05}
                     side={THREE.DoubleSide}
-                    roughness={0.9}
                     uProgress={0.0}
                 />
             </mesh>
@@ -313,7 +325,7 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
                     anchorY="middle"
                     maxWidth={frame.width * 0.9}
                     textAlign="center"
-                    overflowWrap={/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(frame.signature || '') ? 'break-word' : 'normal'}
+                    overflowWrap={/[　-〿㐀-鿿＀-￯]/.test(frame.signature || '') ? 'break-word' : 'normal'}
                 >
                     {frame.signature}
                 </Text>
@@ -321,6 +333,12 @@ const InspectableFrame = ({ frame, wallX, frameTexture, framePaintedTexture, set
         </group>
     );
 };
+
+const plantStandUrl = '/assets/heritage/heritage_potted_plant_stand.png';
+const standingMirrorUrl = '/assets/heritage/heritage_standing_mirror.png';
+const chaiseSofaUrl = '/assets/heritage/heritage_chaise_lounge_sofa.png';
+const creamGoldSofaUrl = '/assets/heritage/heritage_sofa_cream_gold.png';
+const hoopsPrintsUrl = '/assets/heritage/heritage_framed_hoops_art.jpg';
 
 const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corridorHeight = 3.5, zClip = 100000, setCameraOverride }) => {
 
@@ -375,52 +393,67 @@ const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corrid
         {
             z: zOffset - 10,         // Między startem a Gallery (relZ -5 do -15)
             side: 'right',
-            width: 2.5,              // Szerokość ramki
-            height: 2.5 / 1.785,     // Legacy ratio 3200x1792
+            width: 2.6,              // Szerokość ramki
+            height: 1.30,            // 2:1 ratio matching frame texture
             y: 0.3,                  // Wysokość na ścianie
             id: 'frame-1',
-            image: '/textures/corridor/rysuneknaobraz1.webp',
-            imageWidth: 1.1,
-            imageHeight: 1.1,
+            image: '/assets/projects/lullaby/lullaby_moodboard_final.jpg',
+            imageWidth: 2.11,
+            imageHeight: 0.91,
             offsetFromWall: 0.1,
+            signature: '',
         },
         {
             z: zOffset - 25,         // Między Gallery a Studio (relZ -20 do -30)
             side: 'left',
-            width: 2.5,
-            height: 2.5 / 1.785,
-            y: 0.2,
+            width: 2.6,
+            height: 1.30,
+            y: 0.25,
             id: 'frame-2',
-            image: '/textures/corridor/rysuneknaobrazek3.webp',
-            imageWidth: 1.7,
-            imageHeight: 1,
-            offsetFromWall: 0.1
+            image: '/assets/projects/desi-dreamscape/desi_dreamscape_moodboard.jpg',
+            imageWidth: 2.11,
+            imageHeight: 0.91,
+            offsetFromWall: 0.1,
+            signature: '',
         },
         {
             z: zOffset - 40,         // Między Studio a About (relZ -34 do -46)
             side: 'right',
-            width: 2.5,
-            height: 2.5 / 1.785,
+            width: 2.6,
+            height: 1.30,
             y: 0.25,
             id: 'frame-3',
-            signature: "Empty canvas!\nWant your art here?\nContact me!",
-            signatureX: 0,
-            signatureY: 0,
-            signatureSize: 0.12,
-            signatureColor: '#333333'
+            image: '/assets/projects/gulabi-sheher/gulabi_seher_moodboard.jpg',
+            imageWidth: 2.11,
+            imageHeight: 0.91,
+            offsetFromWall: 0.1,
+            signature: '',
         },
         {
             z: zOffset - 55,         // Między About a Connect (relZ -50 do -60)
             side: 'left',
-            width: 2.5,
-            height: 2.5 / 1.785,
-            y: 0.35,
+            width: 2.6,
+            height: 1.30,
+            y: 0.25,
             id: 'frame-4',
-            signature: "Empty canvas!\nWant your art here?\nContact me!",
-            signatureX: 0,
-            signatureY: 0,
-            signatureSize: 0.12,
-            signatureColor: '#333333'
+            image: '/assets/projects/beyond-red/beyond_red_moodboard.jpg',
+            imageWidth: 2.11,
+            imageHeight: 0.91,
+            offsetFromWall: 0.1,
+            signature: '',
+        },
+        {
+            z: zOffset - 63,         // Across from Neela Circus
+            side: 'right',
+            width: 2.6,
+            height: 1.30,
+            y: 0.25,
+            id: 'frame-5',
+            image: '/assets/neela-circus/neela-lookbook-grid.jpg',
+            imageWidth: 2.11,
+            imageHeight: 0.91,
+            offsetFromWall: 0.1,
+            signature: '',
         },
     ];
 
@@ -445,141 +478,184 @@ const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corrid
     // STOLIK (TABLE)
     // =============================================
     const woodTexture = useTexture(corridorTextures?.wood || '/textures/corridor/texturadrewnadonozekbiurka.webp');
+    const plantStandTexture = useTexture(plantStandUrl);
+    const standingMirrorTexture = useTexture(standingMirrorUrl);
+    const chaiseSofaTexture = useTexture(corridorTextures?.sofaChaise || chaiseSofaUrl);
+    const creamGoldSofaTexture = useTexture(corridorTextures?.sofaCreamGold || creamGoldSofaUrl);
+    const hoopsPrintsTexture = useTexture(corridorTextures?.hoopsPrints || hoopsPrintsUrl);
     const tableTopTexture = useTexture(corridorTextures?.tableTop || '/textures/corridor/gorastolika.webp');
 
-    // Tekstury szafki
-    const cabinetFrontTexture = useTexture(corridorTextures?.cabinetFront || '/textures/corridor/szafkaprzod.webp');
-    const cabinetRestTexture = useTexture(corridorTextures?.cabinetRest || '/textures/corridor/szafkaprzodgora.webp');
+    // =============================================
+    // HERITAGE DECORATIVE LAMPS (STRICT ALTERNATION: RIGHT / LEFT DOWN THE ENTIRE HALLWAY)
+    // =============================================
+    
+    // =============================================
+    // HERITAGE FLORAL PLANT STANDS (PLACED RHYTHMICALLY DOWN THE HALLWAY)
+    // =============================================
+    const plantStands = useMemo(() => {
+        return [
+            { z: zOffset - 2.5, side: 'right' },
+            { z: zOffset - 14.5, side: 'left' },
+            { z: zOffset - 27.0, side: 'right' },
+            { z: zOffset - 40.5, side: 'left' },
+            { z: zOffset - 53.0, side: 'right' },
+            { z: zOffset - 66.5, side: 'left' },
+            { z: zOffset - 79.0, side: 'right' },
+            { z: zOffset - 92.0, side: 'left' },
+            { z: zOffset - 105.0, side: 'right' },
+        ];
+    }, [zOffset]);
 
-    // Klonujemy teksturę dla nóg, żeby ją obrócić (bo user mówi że jest poziomo a ma być pionowo)
-    const legTexture = useMemo(() => {
-        const tex = woodTexture.clone();
-        tex.rotation = Math.PI / 2;
-        tex.center.set(0.5, 0.5);
-        return tex;
-    }, [woodTexture]);
+    const lamps = useMemo(() => {
+        return [
+            { z: zOffset - 12, side: 'right', type: 'A' },
+            { z: zOffset - 26, side: 'left', type: 'B' },
+            { z: zOffset - 40, side: 'right', type: 'A' },
+            { z: zOffset - 54.5, side: 'left', type: 'B' },
+            { z: zOffset - 68, side: 'right', type: 'A' },
+            { z: zOffset - 80, side: 'left', type: 'B' },
+            { z: zOffset - 92, side: 'right', type: 'A' },
+            { z: zOffset - 104, side: 'left', type: 'B' },
+        ];
+    }, [zOffset]);
 
-    // Konfiguracja stolika
-    // Obrócony 90° i przyciągnięty do lewej ściany
-    const tableConfig = useMemo(() => ({
-        z: zOffset - 35,          // Pozycja Z (strefa między Studio a About)
-        width: 2.0,               // Szerokość blatu (po obrocie: wzdłuż ściany)
-        depth: 0.8,               // Głębokość blatu (po obrocie: od ściany w korytarz)
-        height: 1.0,              // Wysokość całkowita
-        legRadius: 0.08,          // Grubość nóg
-        topThickness: 0.08,       // Grubość blatu
-        x: -wallX + 0.42,         // Przy lewej ścianie (depth/2 + mały gap)
-    }), [zOffset, wallX]);
+    // Sofas placed before EVERY door, on the SAME SIDE of the corridor as the door
+    // Sized grandly (3.24m - 3.25m wide)
+    const doorSofas = useMemo(() => {
+        return [
+            // Before Lullaby (door at zOffset - 14, side left)
+            { id: 'lullaby', z: zOffset - 7.2, side: 'left', model: 'chaise' },
+            // Before Desi Dreamscape (door at zOffset - 26, side right)
+            { id: 'desi_dreamscape', z: zOffset - 19.5, side: 'right', model: 'cream_gold' },
+            // Before Neela Circus (door at zOffset - 40, side left)
+            { id: 'neela_circus', z: zOffset - 33.5, side: 'left', model: 'chaise' },
+            // Before Gulabi Sheher (door at zOffset - 52, side right)
+            { id: 'gulabi_sheher', z: zOffset - 45.5, side: 'right', model: 'cream_gold' },
+            // Before La Dolce Vita (door at zOffset - 66, side left)
+            { id: 'la_dolce_vita', z: zOffset - 59.5, side: 'left', model: 'chaise' },
+            // Before Beyond Red (door at zOffset - 78, side right)
+            { id: 'beyond_red', z: zOffset - 71.5, side: 'right', model: 'cream_gold' },
+            // Before The Designer (door at zOffset - 92, side left)
+            { id: 'the_designer', z: zOffset - 85.5, side: 'left', model: 'chaise' },
+            // Before Get In Touch (door at zOffset - 104, side right)
+            { id: 'contact', z: zOffset - 97.5, side: 'right', model: 'cream_gold' },
+        ];
+    }, [zOffset]);
 
     return (
         <group>
-            {/* === LAMPY SUFITOWE === */}
-            {lights.filter(light => light.z <= zClip).map((light, i) => {
-                // Konfiguracja tekstur wewnątrz pętli (lub poza, ale upewnijmy się co do wrappingu)
-                lampGrilleTexture.wrapS = lampGrilleTexture.wrapT = THREE.ClampToEdgeWrapping;
-                lampSideTexture.wrapS = lampSideTexture.wrapT = THREE.ClampToEdgeWrapping; // Boki też clamp, żeby nie było pasków
+            
+            {/* === HERITAGE STANDING CHEVAL OVAL MIRROR (AT THE START JUST BEFORE LULLABY DOOR, NO OVERLAP) === */}
+            {(zOffset - 3.6) <= zClip && (
+                <group position={[-wallX + 0.52, floorY, zOffset - 3.6]} rotation={[0, Math.PI / 10, 0]}>
+                    {/* Floor Contact Shadow */}
+                    <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                        <circleGeometry args={[0.46, 24]} />
+                        <meshBasicMaterial color="#140d07" transparent={true} opacity={0.35} depthWrite={false} />
+                    </mesh>
+                    {/* Carved Wood Cheval Mirror Mesh (Enlarged vertically to 2.35m tall) */}
+                    <mesh position={[0, 2.35 / 2, 0]}>
+                        <planeGeometry args={[1.20, 2.35]} />
+                        <meshBasicMaterial
+                            color="#ffffff"
+                            map={standingMirrorTexture}
+                            transparent={true}
+                            alphaTest={0.05}
+                            depthWrite={false}
+                            side={THREE.DoubleSide}
+                        />
+                    </mesh>
+                </group>
+            )}
+
+            {/* === HERITAGE LUXURY CHAISE LOUNGE & CREAM-GOLD SETTEE SOFAS (BEFORE EVERY DOOR, ON SAME SIDE) === */}
+            {doorSofas.filter(s => s.z <= zClip).map((sofa, idx) => {
+                const isLeft = sofa.side === 'left';
+                const sofaX = isLeft ? -wallX + 0.65 : wallX - 0.65;
+                const rotY = isLeft ? Math.PI / 2 : -Math.PI / 2;
+                const isCreamGold = sofa.model === 'cream_gold';
+                const sofaWidth = isCreamGold ? 3.25 : 3.24;
+                const sofaHeight = isCreamGold ? 1.62 : 1.72;
+                const texture = isCreamGold ? creamGoldSofaTexture : chaiseSofaTexture;
 
                 return (
-                    <group key={`light-${i}`} position={[0, ceilingY, light.z]}>
-                        {/* Obudowa lampy - podłużny prostokąt 3D */}
-                        {/* GŁÓWNA BRYŁA */}
-                        <mesh position={[0, -0.03, 0]}>
-                            <boxGeometry args={[2.0, 0.06, 0.5]} />
-
-                            {/* Short sides (Right/Left) */}
-                            <meshBasicMaterial attach="material-0" color="#e8e8e8" roughness={0.6} />
-                            <meshBasicMaterial attach="material-1" color="#e8e8e8" roughness={0.6} />
-
-                            {/* Top (Hidden) */}
-                            <meshBasicMaterial attach="material-2" color="#d0d0d0" roughness={0.8} />
-
-                            {/* Bottom - Grille Texture 
-                                Używamy przezroczystości, żeby odsłonić wewnętrzne światło.
-                                Sama krata jest ciemna/metaliczna.
-                            */}
-                            <meshBasicMaterial
-                                attach="material-3"
-                                map={lampGrilleTexture}
-                                transparent={true}
-                                alphaTest={0.1}
-                                side={THREE.DoubleSide}
-                                color="#e0e0e0"
-                                roughness={0.5}
-                            />
-
-                            {/* Long sides (Front/Back) - Side Texture */}
-                            <meshBasicMaterial color="#e0e0e0" attach="material-4" map={lampSideTexture} roughness={0.6} />
-                            <meshBasicMaterial color="#e0e0e0" attach="material-5" map={lampSideTexture} roughness={0.6} />
+                    <group key={`door-sofa-${idx}`} position={[sofaX, floorY, sofa.z]} rotation={[0, rotY, 0]}>
+                        {/* Floor Contact Shadow */}
+                        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                            <planeGeometry args={[3.4, 1.1]} />
+                            <meshBasicMaterial color="#140d07" transparent={true} opacity={0.35} depthWrite={false} />
                         </mesh>
-
-                        {/* WEWNĘTRZNE ŚWIATŁO (LIGHT PANEL) 
-                            Siedzi WYŻEJ w obudowie, żeby kratka pod spodem była widoczna.
-                        */}
-                        <mesh
-                            position={[0, -0.059, 0]}
-                            rotation={[-Math.PI / 2, 0, 0]}
-                        >
-                            <planeGeometry args={[1.9, 0.4]} />
+                        {/* Luxury Sofa Mesh */}
+                        <mesh position={[0, sofaHeight / 2, 0]}>
+                            <planeGeometry args={[sofaWidth, sofaHeight]} />
                             <meshBasicMaterial
                                 color="#ffffff"
-                                toneMapped={false}
+                                map={texture}
+                                transparent={true}
+                                alphaTest={0.05}
+                                depthWrite={false}
                                 side={THREE.DoubleSide}
                             />
                         </mesh>
-
-                        {/* RZECZYWISTE ŹRÓDŁO ŚWIATŁA (PointLight) - WYLACZONE */}
-                        {/* <pointLight
-                            position={[0, -1.5, 0]}
-                            distance={6}
-                            intensity={0.8}
-                            color="#ffffff"
-                            decay={2}
-                        /> */}
                     </group>
                 );
             })}
 
-            {/* === STOLIK (obrócony 90°, przy lewej ścianie) === */}
-            <group position={[tableConfig.x, floorY, tableConfig.z]} rotation={[0, Math.PI / 2, 0]}>
-                {/* Nogi stolika */}
-                {[
-                    [-tableConfig.width / 2 + 0.1, -tableConfig.depth / 2 + 0.1],
-                    [tableConfig.width / 2 - 0.1, -tableConfig.depth / 2 + 0.1],
-                    [-tableConfig.width / 2 + 0.1, tableConfig.depth / 2 - 0.1],
-                    [tableConfig.width / 2 - 0.1, tableConfig.depth / 2 - 0.1],
-                ].map((pos, i) => (
-                    <mesh key={`leg-${i}`} position={[pos[0], tableConfig.height / 2, pos[1]]}>
-                        <boxGeometry args={[tableConfig.legRadius * 2, tableConfig.height, tableConfig.legRadius * 2]} />
-                        <meshBasicMaterial color="#e0e0e0" map={legTexture} roughness={0.8} />
-                    </mesh>
-                ))}
+            {/* === HERITAGE FLORAL PLANT STANDS (BRASS VASE ON CARVED WOOD STAND) === */}
+            {plantStands.filter(p => p.z <= zClip).map((plant, i) => {
+                const isLeft = plant.side === 'left';
+                const plantX = isLeft ? -wallX + 0.48 : wallX - 0.48;
+                const rotY = isLeft ? Math.PI / 10 : -Math.PI / 10;
+                const plantW = 0.95;
+                const plantH = 1.42;
 
-                {/* Blat stolika */}
-                <mesh position={[0, tableConfig.height + tableConfig.topThickness / 2, 0]}>
-                    <boxGeometry args={[tableConfig.width, tableConfig.topThickness, tableConfig.depth]} />
-                    <meshBasicMaterial color="#e0e0e0" attach="material-0" map={woodTexture} /> {/* Right */}
-                    <meshBasicMaterial color="#e0e0e0" attach="material-1" map={woodTexture} /> {/* Left */}
-                    <meshBasicMaterial color="#e0e0e0" attach="material-2" map={tableTopTexture} roughness={0.5} /> {/* Top */}
-                    <meshBasicMaterial attach="material-3" color="#e0e0e0" />   {/* Bottom */}
-                    <meshBasicMaterial color="#e0e0e0" attach="material-4" map={woodTexture} /> {/* Front */}
-                    <meshBasicMaterial color="#e0e0e0" attach="material-5" map={woodTexture} /> {/* Back */}
-                </mesh>
+                return (
+                    <group key={`heritage-plant-${i}`} position={[plantX, floorY, plant.z]} rotation={[0, rotY, 0]}>
+                        {/* Floor Contact Shadow */}
+                        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                            <circleGeometry args={[0.32, 24]} />
+                            <meshBasicMaterial
+                                color="#140d07"
+                                transparent={true}
+                                opacity={0.35}
+                                depthWrite={false}
+                            />
+                        </mesh>
+                        {/* Crisp Transparent Plant Stand Mesh */}
+                        <mesh position={[0, plantH / 2, 0]}>
+                            <planeGeometry args={[plantW, plantH]} />
+                            <meshBasicMaterial
+                                color="#ffffff"
+                                map={plantStandTexture}
+                                transparent={true}
+                                alphaTest={0.05}
+                                depthWrite={false}
+                                side={THREE.DoubleSide}
+                            />
+                        </mesh>
+                    </group>
+                );
+            })}
 
-                {/* KWIATEK NA STOLE */}
-                <mesh
-                    position={[0, tableConfig.height + tableConfig.topThickness + 0.2, 0]} // Na blacie
-                    rotation={[0, -Math.PI / 4, 0]} // Lekki obrót
-                >
-                    <planeGeometry args={[0.3, 0.3 / 0.758]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={flowerTexture}
-                        transparent={true}
-                        alphaTest={0.1}
-                        side={THREE.DoubleSide}
-                        roughness={0.8}
+            {/* === HERITAGE DECORATIVE FLOOR LAMPS (Lamp A & Lamp B) === */}
+            {lamps.filter(lamp => lamp.z <= zClip).map((lamp, i) => {
+                const isLeft = lamp.side === 'left';
+                const lampX = isLeft ? -wallX + 0.55 : wallX - 0.55;
+                const rotY = isLeft ? Math.PI / 8 : -Math.PI / 8;
+
+                return (
+                    <HeritageLamp
+                        key={`heritage-lamp-${i}`}
+                        type={lamp.type}
+                        position={[lampX, floorY, lamp.z]}
+                        rotationY={rotY}
+                        intensity={corridorTextures?.lampIntensity || 1.15}
+                        lightDistance={4.2}
                     />
-                </mesh>
-            </group>
+                );
+            })}
+
+            
 
             {/* =============================================
                 RAMKI NA ZDJĘCIA NA ŚCIANACH
@@ -590,7 +666,7 @@ const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corrid
                 Żeby zmienić pozycję/rozmiar konkretnej ramki,
                 edytuj odpowiedni obiekt w tablicy 'frames' powyżej.
             */}
-            {frames.map((frame) => (
+            {frames.filter(frame => frame.z <= zClip).map((frame) => (
                 <InspectableFrame
                     key={frame.id}
                     frame={frame}
@@ -601,91 +677,32 @@ const CorridorDecorations = ({ segmentLength, zOffset, corridorWidth = 4, corrid
                 />
             ))}
 
-            {/* === SZAFKA (CABINET) === */}
-            {/* Prosty box jako placeholder, naprzeciwko drzwi About (Left -48) -> więc szafka na Right -51 */}
-            <mesh
-                position={[wallX - 0.26, floorY + 0.5, zOffset - 51]}
-            // X: wallX - (depth/2) - mały margin
-            // Y: floorY + (height/2)
-            // Z: zOffset - 51 (blisko drzwi About)
-            >
-                {/* Wymiary: X=0.5 (głębokość od ściany), Y=1.0 (wysokość), Z=0.8 (szerokość wzdłuż ściany) */}
-                <boxGeometry args={[0.5, 1.0, 1.0 * 0.8]} />
-                {/* 
-                    Materials for BoxGeometry:
-                    0: Right (+x) - Wall side
-                    1: Left (-x) - Corridor side (FRONT of cabinet) -> szafkaprzod.png
-                    2: Top (+y) -> szafkaprzodgora.png
-                    3: Bottom (-y) -> szafkaprzodgora.png (as requested)
-                    4: Front (+z) -> szafkaprzodgora.png (side)
-                    5: Back (-z) -> szafkaprzodgora.png (side)
-                */}
-                <meshBasicMaterial color="#e0e0e0" attach="material-0" map={cabinetRestTexture} />
-                <meshBasicMaterial color="#e0e0e0" attach="material-1" map={cabinetFrontTexture} />
-                <meshBasicMaterial color="#e0e0e0" attach="material-2" map={cabinetRestTexture} />
-                <meshBasicMaterial color="#e0e0e0" attach="material-3" map={cabinetRestTexture} />
-                <meshBasicMaterial color="#e0e0e0" attach="material-4" map={cabinetRestTexture} />
-                <meshBasicMaterial color="#e0e0e0" attach="material-5" map={cabinetRestTexture} />
-            </mesh>
-
-            {/* === STOJĄCA RAMKA NA SZAFCE (STANDING FRAME) === */}
-            {/* Stoi na szafce: Y = floorY + 1.0 (wysokość szafki) + połowa wysokości ramki */}
-            <mesh
-                position={[wallX - 0.26, floorY + 1.0 + 0.2, zOffset - 51]}
-                rotation={[0, -Math.PI / 2 + 0.2, 0]} // Lekki obrót, żeby nie stała idealnie prosto
-            >
-                <planeGeometry args={[0.3, 0.3 / 0.777]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={standingFrameTexture}
-                    transparent={true}
-                    alphaTest={0.1}
-                    side={THREE.DoubleSide}
-                    roughness={0.8}
-                />
-            </mesh>
-
-
-            {/* === DRZEWKO W DONICZCE (POTTED TREE) === */}
-            {/* Kolo drzwi Contact (Right -62). Ustawiamy na -58, ODWROTNIE (Left). */}
-            <mesh
-                position={[-wallX + 0.8, floorY + 1.5, zOffset - 58]} // Left side
-                rotation={[0, Math.PI / 4, 0]} // Obrócone w stronę korytarza (z lewej)
-            >
-                <planeGeometry args={[1.8, 1.8 / 0.602]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={treeTexture}
-                    transparent={true}
-                    alphaTest={0.1}
-                    side={THREE.DoubleSide}
-                    roughness={0.8}
-                />
-            </mesh>
-
-            {/* === KRATKI WENTYLACYJNE (VENTILATION GRATES) === */}
-            {/* Generujemy kratkę na przeciwległej ścianie dla każdego obrazu */}
-            {frames.map((frame, i) => {
-                const isFrameLeft = frame.side === 'left';
-                const grateSide = isFrameLeft ? 'right' : 'left';
+            {/* === HERITAGE EMBROIDERY HOOPS TEXTILE PRINTS (ABOVE EVERY SOFA ON THE WALL) === */}
+            {doorSofas.filter(s => s.z <= zClip).map((sofa, idx) => {
+                const isLeft = sofa.side === 'left';
+                const wallPrintX = isLeft ? -wallX + 0.02 : wallX - 0.02;
+                const rotY = isLeft ? Math.PI / 2 : -Math.PI / 2;
+                const printW = 2.40;
+                const printH = 1.20; // 2:1 ratio (778 x 388)
+                const printY = 0.65; // Positioned on wall above the sofa
 
                 return (
-                    <mesh
-                        key={`grate-${i}`}
-                        position={[
-                            grateSide === 'left' ? -wallX + 0.01 : wallX - 0.01,
-                            ceilingY - 0.6, // Wysoko, tak jak ta pierwsza
-                            frame.z // Ta sama pozycja Z co obrazu
-                        ]}
-                        rotation={[0, grateSide === 'left' ? Math.PI / 2 : -Math.PI / 2, 0]}
-                    >
-                        <planeGeometry args={[0.8, 0.8 / 1.968]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={grateTexture}
-                            transparent={true}
-                            alphaTest={0.1}
-                            side={THREE.DoubleSide}
-                            roughness={0.8}
-                        />
-                    </mesh>
+                    <group key={`sofa-wall-print-${idx}`} position={[wallPrintX, printY, sofa.z]} rotation={[0, rotY, 0]}>
+                        {/* Soft ambient wall contact shadow */}
+                        <mesh position={[0, -0.02, -0.005]}>
+                            <planeGeometry args={[printW * 1.02, printH * 1.02]} />
+                            <meshBasicMaterial color="#1a120b" transparent={true} opacity={0.25} depthWrite={false} />
+                        </mesh>
+                        {/* Framed Hoops Artwork Mesh */}
+                        <mesh position={[0, 0, 0]}>
+                            <planeGeometry args={[printW, printH]} />
+                            <meshBasicMaterial
+                                color="#ffffff"
+                                map={hoopsPrintsTexture}
+                                side={THREE.DoubleSide}
+                            />
+                        </mesh>
+                    </group>
                 );
             })}
 
