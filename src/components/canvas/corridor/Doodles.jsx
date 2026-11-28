@@ -20,10 +20,8 @@ const Doodles = () => {
 
     // Load all sketch textures
     const textures = useTexture({
-        paperBall: '/textures/corridor/decorations/paper_ball.webp',
         paperAirplane: '/textures/corridor/decorations/paper_airplane.webp',
-        pencil: '/textures/corridor/decorations/pencil.webp',
-        coffeeCup: '/textures/corridor/decorations/coffee_cup.webp',
+        applePencil: '/assets/character/surabhi_apple_pencil.png',
     });
 
     // Set color space for all textures
@@ -33,7 +31,7 @@ const Doodles = () => {
 
     return (
         <group ref={groupRef}>
-            {/* Paper Airplane - BIGGER, above head */}
+            {/* Paper Airplane - above head */}
             <SketchElement
                 texture={textures.paperAirplane}
                 position={[0.5, 0.8, 0.3]}
@@ -43,45 +41,12 @@ const Doodles = () => {
                 floatAmount={0.04}
             />
 
-            {/* Paper Ball - BIGGER, lower left near creative developer */}
-            <SketchElement
-                texture={textures.paperBall}
-                position={[-0.9, -0.7, 0.4]}
-                scale={0.4}
-                rotationSpeed={0.4}
-                floatSpeed={0.5}
-                floatAmount={0.02}
-            />
-
-            {/* Second Paper Ball - upper left, bigger */}
-            <SketchElement
-                texture={textures.paperBall}
-                position={[-1.3, 0.5, -0.2]}
-                scale={0.3}
-                rotationSpeed={-0.3}
-                floatSpeed={0.6}
-                floatAmount={0.03}
-            />
-
-            {/* Pencil - BIGGER, under creative developer */}
-            <SketchElement
-                texture={textures.pencil}
-                position={[0.7, -0.8, 0.5]}
-                scale={0.5}
-                rotationSpeed={0.1}
-                floatSpeed={0.4}
-                floatAmount={0.02}
-                initialRotation={-0.4}
-            />
-
-            {/* Coffee Cup - bigger, upper right */}
-            <SketchElement
-                texture={textures.coffeeCup}
-                position={[1.2, 0.6, -0.1]}
-                scale={0.35}
-                rotationSpeed={0.05}
-                floatSpeed={0.35}
-                floatAmount={0.025}
+            {/* Floating Apple Pencil (engraved "SURABHI" Apple Pencil Pro) */}
+            <FloatingApplePencil
+                texture={textures.applePencil}
+                position={[0.72, -0.45, 0.4]}
+                scale={0.88}
+                initialRotation={-0.45}
             />
 
             {/* Minor decorative elements - HIDDEN on LOW tier for performance */}
@@ -105,6 +70,61 @@ const Doodles = () => {
                     <ThoughtBubble position={[0.9, 0.7, 0.5]} />
                 </>
             )}
+        </group>
+    );
+};
+
+/**
+ * Floating Apple Pencil with engraved "SURABHI" and Apple Pencil Pro branding
+ */
+const FloatingApplePencil = ({
+    texture,
+    position = [0.72, -0.45, 0.4],
+    scale = 0.88,
+    initialRotation = -0.45
+}) => {
+    const ref = useRef();
+    // 28 x 378 aspect ratio
+    const width = scale * (28 / 378);
+    const height = scale;
+
+    useFrame((state) => {
+        if (!ref.current) return;
+        const time = state.clock.elapsedTime;
+        // Smooth gentle floating bobbing
+        ref.current.position.y = position[1] + Math.sin(time * 1.4) * 0.035;
+        // Subtle tilt sway
+        ref.current.rotation.z = initialRotation + Math.sin(time * 0.9) * 0.07;
+        ref.current.rotation.x = Math.cos(time * 0.7) * 0.04;
+    });
+
+    return (
+        <group ref={ref} position={position}>
+            {/* Subtle floating shadow behind pencil */}
+            <mesh position={[0.015, -0.015, -0.01]}>
+                <planeGeometry args={[width, height]} />
+                <meshBasicMaterial
+                    color="#000000"
+                    map={texture}
+                    transparent={true}
+                    opacity={0.22}
+                    side={THREE.DoubleSide}
+                    depthWrite={false}
+                    alphaTest={0.05}
+                />
+            </mesh>
+            {/* Pure crisp Apple Pencil */}
+            <mesh>
+                <planeGeometry args={[width, height]} />
+                <meshBasicMaterial
+                    color="#ffffff"
+                    map={texture}
+                    transparent={true}
+                    side={THREE.DoubleSide}
+                    depthWrite={false}
+                    alphaTest={0.05}
+                />
+            </mesh>
         </group>
     );
 };

@@ -180,7 +180,7 @@ const DoorSection = ({
     const currentTilt = useRef(0);
 
     // Load wall texture
-    const originalWallTexture = useTexture(corridorTextures?.wall || '/textures/corridor/wall_texture.webp');
+    const originalWallTexture = useTexture(corridorTextures?.wall || '/assets/heritage/heritage_wood_slat_wall.jpg');
 
     // Clone texture to have independent repeat settings (fixes scaling issues)
     const wallTexture = useMemo(() => {
@@ -198,14 +198,14 @@ const DoorSection = ({
         return tex;
     }, [originalWallTexture]);
 
-    // Load door textures - use the right texture based on room config
-    const doorTexturePath = roomConfig.textures?.door || '/textures/corridor/doors/drzwiprojekty.webp';
+    // Load door textures - Heritage Fluted Arched Rectangular Door (media_1794772333184_a69964ce)
+    const doorTexturePath = roomConfig.textures?.door || '/assets/heritage/heritage_fluted_arch_rect_door.jpg';
     const doorTexture = useTexture(doorTexturePath);
 
     const isTouch = isTouchDevice();
     const dummyTex = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-    const doorPaintedTexturePath = roomConfig.textures?.doorPainted || '/textures/corridor/doors/drzwiprojekty_painted.webp';
+    const doorPaintedTexturePath = roomConfig.textures?.doorPainted || '/assets/heritage/heritage_fluted_arch_rect_door.jpg';
     const doorPaintedTexture = useTexture(isTouch ? dummyTex : doorPaintedTexturePath);
     const frameTexture = useTexture(corridorTextures?.doorFrame || '/textures/corridor/doors/ramkasingledoors.webp');
     const handleTexture = useTexture(corridorTextures?.doorHandle || '/textures/corridor/doors/klamkadodrzwi.webp');
@@ -214,7 +214,7 @@ const DoorSection = ({
     const arrowTexture = useTexture(corridorTextures?.arrow || '/textures/corridor/strzalka.webp');
 
     // Baseboard texture for door sections (1582x94 px, aspect 16.83:1)
-    const baseboardTexture = useTexture(corridorTextures?.baseboard || '/textures/corridor/texturadoprogow.webp');
+    const baseboardTexture = useTexture(corridorTextures?.baseboard || '/assets/heritage/heritage_walnut_baseboard.jpg');
     baseboardTexture.wrapS = baseboardTexture.wrapT = THREE.RepeatWrapping;
     baseboardTexture.colorSpace = THREE.SRGBColorSpace;
 
@@ -241,23 +241,16 @@ const DoorSection = ({
         return tex;
     }, [baseboardTexture]);
 
-    // Door dimensions - ratio comes from room config (default legacy ~0.376)
-    const doorRatio = roomConfig.doorRatio ?? 0.376;
-    const doorHeight = 2.5;
-    const doorWidth = doorHeight * doorRatio * 1.12;
+    // Door dimensions — exact 576x1024 (0.5625) proportion
+    const doorHeight = 2.40;
+    const doorWidth = 1.35;
 
     // Frame dimensions - based on legacy ratio 762/1759 (0.433)
-    const frameHeight = 2.5;
-    const frameWidth = frameHeight * 0.5;
+    const frameHeight = doorHeight;
+    const frameWidth = doorWidth;
 
-    // Hole dimensions - MUST fit inside wall
-    const holeWidth = doorWidth - 0.03;
-    const holeHeight = doorHeight - 0.1;
-    const holeOffsetY = -0.55; // Same as door group Y offset
-
-    // Create wall geometry with door hole
+    // Create wall geometry with exact rectangular door hole matching the door frame
     const wallWithHoleGeometry = useMemo(() => {
-        // Create wall shape
         const wallShape = new THREE.Shape();
         const halfW = WALL_LENGTH / 2;
         const halfH = CORRIDOR_HEIGHT / 2;
@@ -268,23 +261,22 @@ const DoorSection = ({
         wallShape.lineTo(-halfW, halfH);
         wallShape.lineTo(-halfW, -halfH);
 
-        // Create hole for door
+        // Rectangular hole matching rectangular door frame with 2cm perimeter overlap
         const holePath = new THREE.Path();
-        const holeHalfW = holeWidth / 2;
-        const holeHalfH = holeHeight / 2;
-        const holeY = holeOffsetY; // Center of hole
+        const hw = (doorWidth - 0.04) / 2; // ~0.655m
+        const bottomY = -halfH;           // -1.75m (floor level)
+        const topY = bottomY + doorHeight - 0.02; // door overlaps hole at top by 2cm
 
-        holePath.moveTo(-holeHalfW, holeY - holeHalfH);
-        holePath.lineTo(holeHalfW, holeY - holeHalfH);
-        holePath.lineTo(holeHalfW, holeY + holeHalfH);
-        holePath.lineTo(-holeHalfW, holeY + holeHalfH);
-        holePath.lineTo(-holeHalfW, holeY + holeHalfH);
-        holePath.lineTo(-holeHalfW, holeY - holeHalfH);
+        holePath.moveTo(-hw, bottomY);
+        holePath.lineTo(hw, bottomY);
+        holePath.lineTo(hw, topY);
+        holePath.lineTo(-hw, topY);
+        holePath.lineTo(-hw, bottomY);
 
         wallShape.holes.push(holePath);
 
         return new THREE.ShapeGeometry(wallShape);
-    }, [holeWidth, holeHeight, holeOffsetY]);
+    }, [doorWidth, doorHeight]);
 
     // Tilt parameters
     const BASE_ROTATION = Math.PI / 2; // 90 degrees - side wall orientation
@@ -427,7 +419,7 @@ const DoorSection = ({
         // FAST TELEPORT: Use ultra-fast animation durations (almost instant)
         // The paper is closed so user won't see the fast motion
         const useFastMode = isTeleport && isFastTeleport;
-        const alignDuration = useFastMode ? 0.01 : 1.0;
+        const alignDuration = useFastMode ? 0.01 : 0.45;
 
         // Get door world position
         const doorWorldPos = new THREE.Vector3();
@@ -520,7 +512,7 @@ const DoorSection = ({
         if (!doorRef.current) return;
 
         setIsOpen(true);
-        const openAngle = side === 'left' ? Math.PI * 0.6 : -Math.PI * 0.6;
+        const openAngle = side === 'left' ? -Math.PI * 0.6 : Math.PI * 0.6;
 
         if (!fastMode && openAudioRef.current) {
             const vol = isMuted ? 0 : DOOR_AUDIO_SETTINGS.openVolume * globalVolume;
@@ -529,10 +521,10 @@ const DoorSection = ({
             openAudioRef.current.play();
         }
 
-        // FAST MODE: Ultra-fast durations for teleport entry
-        const handleDuration = fastMode ? 0.01 : 0.15;
-        const doorDuration = fastMode ? 0.01 : 0.7;
-        const flyDuration = fastMode ? 0.01 : 1.5;
+        // Show the respective room/page immediately once the door swings open
+        const handleDuration = fastMode ? 0.01 : 0.1;
+        const doorDuration = fastMode ? 0.01 : 0.42;
+        const flyDuration = fastMode ? 0.01 : 0.05;
 
         // Animate handle down first
         if (handleRef.current) {
@@ -579,17 +571,13 @@ const DoorSection = ({
                         setIsAnimating(false);
                         setIsInsideRoom(true);
 
-                        // Defer context update exactly 250ms to strictly avoid any
-                        // stutter during the very last frames of the GSAP animation loop.
-                        setTimeout(() => {
-                            enterRoom(doorId); // Use ID ('gallery') not label ('THE GALLERY')
-                            onEnter?.();
+                        // Mount and reveal the respective room/page immediately for all doors
+                        enterRoom(doorId); // Use ID ('gallery') not label ('THE GALLERY')
+                        onEnter?.();
 
-                            // FAST TELEPORT: Signal that room is ready - this opens the paper
-                            if (fastMode) {
-                                signalRoomReady();
-                            }
-                        }, 250);
+                        if (fastMode) {
+                            signalRoomReady();
+                        }
                     }
                 });
             }
@@ -724,6 +712,7 @@ const DoorSection = ({
     // ESC key listener for exiting room
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if (e.defaultPrevented) return;
             if (e.key === 'Escape' && isInsideRoom && !isAnimating) {
                 exitRoom();
             }
@@ -830,7 +819,7 @@ const DoorSection = ({
         // Slightly open door on hover
         if (doorRef.current) {
             gsap.to(doorRef.current.rotation, {
-                y: side === 'left' ? 0.15 : -0.15,
+                y: side === 'left' ? -0.15 : 0.15,
                 duration: 0.3,
                 ease: 'power2.out'
             });
@@ -921,16 +910,16 @@ const DoorSection = ({
     };
 
     // Door pivot position - hinges on the side
-    const doorPivotX = side === 'left' ? -doorWidth / 2 : doorWidth / 2;
-    const doorMeshX = side === 'left' ? doorWidth / 2 : -doorWidth / 2;
+    const doorPivotX = side === 'left' ? doorWidth / 2 : -doorWidth / 2;
+    const doorMeshX = side === 'left' ? -doorWidth / 2 : doorWidth / 2;
 
     // Handle position on door (based on texture - handle is on the right side for left doors)
     const handlePivotX = side === 'left' ? doorWidth * 0.25 : -doorWidth * 0.25;
 
     // Sign texture mapping - now uses a single empty sign texture
-    const signTextureUrl = corridorTextures?.emptySign || '/textures/corridor/pustatabliczka.webp';
-    const signLegacyRatio = 1.792; // 2752x1536
-    const signHeight = 0.55;
+    const signTextureUrl = corridorTextures?.emptySign || '/assets/heritage/heritage_scalloped_door_sign.png';
+    const signLegacyRatio = 966 / 380; // 2.542 // 2752x1536
+    const signHeight = 0.45;
     const signWidth = signHeight * signLegacyRatio;
     const signTexture = useTexture(signTextureUrl);
 
@@ -944,62 +933,7 @@ const DoorSection = ({
                     <meshBasicMaterial color="#e0e0e0" map={wallTexture} roughness={1} metalness={0} side={THREE.DoubleSide} />
                 </mesh>
 
-                {/* === ARROW DECORATION === */}
-                {/* Pointing to door. Left arrow. */}
-                {/* ===================================================
-                    REGULACJA STRZAŁKI LEWEJ:
-                    position={[wallOffsetX - 0.9, 0, 0.02]}
-                      - wallOffsetX - 0.9 → odległość od środka drzwi (zwiększ 0.9 = dalej od drzwi)
-                      - Y = 0             → wysokość (0 = środek ściany, + = wyżej, - = niżej)
-                    scale={[0.5, 0.5, 1]} → rozmiar strzałki
-                    =================================================== */}
-                <mesh
-                    position={[wallOffsetX - 1.1, 0, 0.02]}
-                    rotation={[0, 0, 0]}
-                    scale={[0.5, 0.5, 1]}
-                >
-                    <planeGeometry args={[1, 0.5]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={arrowTexture}
-                        transparent={true}
-                        alphaTest={0.1}
-                        side={THREE.DoubleSide}
-                        roughness={0.8}
-                    />
-                </mesh>
-
-                {/* === ARROW DECORATION (RIGHT, MIRRORED) === */}
-                {/* ===================================================
-                    REGULACJA STRZAŁKI PRAWEJ:
-                    position={[wallOffsetX + 0.9, -0.3, 0.02]}
-                      - wallOffsetX + 0.9 → odległość od środka drzwi (prawa strona)
-                      - Y = -0.3          → trochę niżej niż lewa strzałka
-                    scale={[-0.5, 0.5, 1]} → ujemny X = lustrzane odbicie
-                    =================================================== */}
-                <mesh
-                    position={[wallOffsetX + 1.1, -0.3, 0.02]}
-                    rotation={[0, 0, 0]}
-                    scale={[-0.5, 0.5, 1]}
-                >
-                    <planeGeometry args={[1, 0.5]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={arrowTexture}
-                        transparent={true}
-                        alphaTest={0.1}
-                        side={THREE.DoubleSide}
-                        roughness={0.8}
-                    />
-                </mesh>
-
-                {/* Baseboard (Listwa) Left side of door */}
-                <mesh position={[wallOffsetX - 1.4, -CORRIDOR_HEIGHT / 2 + 0.075, 0.02]}>
-                    <planeGeometry args={[doorBoardWidth, 0.15]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBbTexLeft}
-                        roughness={0.8}
-                        side={THREE.DoubleSide}
-                    />
-                </mesh>
+                
 
                 {/* Baseboard (Listwa) Right side of door */}
                 <mesh position={[wallOffsetX + 1.4, -CORRIDOR_HEIGHT / 2 + 0.075, 0.02]}>
@@ -1042,44 +976,51 @@ const DoorSection = ({
                 {/* Door and frame - centered on wall */}
                 <group position={[wallOffsetX, -0.4, 0]}>
                     {/* === TEXTURED SIGN === */}
-                    <group position={[0, doorHeight / 2 + 0.45, 0.08]}>
+                    <group position={[0, (-CORRIDOR_HEIGHT / 2 + 0.4) + doorHeight + 0.35, 0.08]}>
                         {/* 
                             WIELKOŚĆ TABLICZKI (SIGN SIZE):
                             Zmień liczby w args={[Szerokość, Wysokość]}
                             Obecnie: 1.3 szerokości, 0.65 wysokości
                         */}
-                        <mesh>
-                            {/* Adjusted size for the signs - assuming rectangular aspect ratio */}
-                            <planeGeometry args={[1.3, 0.65]} />
-                            <meshBasicMaterial color="#e0e0e0"
+                        {/* Authentic Scalloped Dark Walnut Door Sign (966x380) */}
+                        <mesh position={[0, 0, 0]}>
+                            <planeGeometry args={[1.18, 1.18 * (380 / 966)]} />
+                            <meshBasicMaterial
+                                color="#ffffff"
                                 map={signTexture}
                                 transparent={true}
-                                alphaTest={0.1}
-                                roughness={0.8}
+                                alphaTest={0.05}
+                                depthWrite={false}
+                                side={THREE.DoubleSide}
                             />
                         </mesh>
 
-                        {/* === DYNAMIC TEXT FOR SIGNS (门牌文字 = label；sign 只控制排版) === */}
+                        {/* === DYNAMIC TEXT FOR SIGNS (Bodoni editorial serif, off-white, per-door fitted sizing) === */}
                         {(() => {
                             const sign = roomConfig.sign;
-                            const fontSize = sign?.fontSize || 0.25;
-                            // 门牌 sign 内部宽 1.3，加 0.1 边距封顶 1.2 防溢出
-                            const signMaxWidth = 1.2;
+                            const plaqueFont = '/fonts/Bodoni-CondensedBold.ttf';
+                            const offWhiteColor = '#F5EFE6';
+                            const signMaxWidth = 0.94;
+
                             if (sign?.style === 'two-line') {
-                                // 两行：优先用 sign.lines，缺省把 label 按空格拆两行
                                 const lines = sign.lines?.length >= 2
                                     ? sign.lines
                                     : (label ? label.split(' ').filter(Boolean) : []);
                                 if (lines.length >= 2) {
+                                    const longest = Math.max(lines[0].length, lines[1].length);
+                                    const autoSize = Math.min(0.155, 1.38 / Math.max(longest, 6));
+                                    const fittedSize = sign?.fontSize || autoSize;
+                                    const lineOffset = Math.max(0.062, fittedSize * 0.48);
                                     return (
                                         <group position={[0, 0, 0.01]}>
                                             <Text
-                                                font={fontForText(lines[0])}
-                                                fontSize={fontSize}
-                                                color="#111111"
+                                                font={plaqueFont}
+                                                fontSize={fittedSize}
+                                                color={offWhiteColor}
+                                                letterSpacing={0.05}
                                                 anchorX="center"
-                                                anchorY="bottom"
-                                                position={[0, -0.02, 0]}
+                                                anchorY="middle"
+                                                position={[0, lineOffset, 0]}
                                                 maxWidth={signMaxWidth}
                                                 textAlign="center"
                                                 overflowWrap={/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(lines[0] || '') ? 'break-word' : 'normal'}
@@ -1087,12 +1028,13 @@ const DoorSection = ({
                                                 {lines[0]}
                                             </Text>
                                             <Text
-                                                font={fontForText(lines[1])}
-                                                fontSize={fontSize}
-                                                color="#111111"
+                                                font={plaqueFont}
+                                                fontSize={fittedSize}
+                                                color={offWhiteColor}
+                                                letterSpacing={0.05}
                                                 anchorX="center"
-                                                anchorY="top"
-                                                position={[0, 0.02, 0]}
+                                                anchorY="middle"
+                                                position={[0, -lineOffset, 0]}
                                                 maxWidth={signMaxWidth}
                                                 textAlign="center"
                                                 overflowWrap={/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(lines[1] || '') ? 'break-word' : 'normal'}
@@ -1103,13 +1045,15 @@ const DoorSection = ({
                                     );
                                 }
                             }
-                            // single / 默认：直接显示 label
                             if (label) {
+                                const autoSingleSize = Math.min(0.21, 1.5 / Math.max(label.length, 6));
+                                const fittedSingleSize = sign?.fontSize || autoSingleSize;
                                 return (
                                     <Text
-                                        font={fontForText(label)}
-                                        fontSize={fontSize}
-                                        color="#111111"
+                                        font={plaqueFont}
+                                        fontSize={fittedSingleSize}
+                                        color={offWhiteColor}
+                                        letterSpacing={0.06}
                                         anchorX="center"
                                         anchorY="middle"
                                         position={[0, 0, 0.01]}
@@ -1125,17 +1069,7 @@ const DoorSection = ({
                         })()}
                     </group>
 
-                    {/* === DOOR FRAME (textured) === */}
-                    {/* Moved to Z = 0.04 to sit in front of baseboards (Z=0.02), hiding the hole edges */}
-                    <mesh position={[0, -0.1, 0.04]} scale={[side === 'right' ? -1 : 1, 1, 1]}>
-                        <planeGeometry args={[frameWidth, frameHeight]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={frameTexture}
-                            transparent={true}
-                            alphaTest={0.1}
-                            roughness={0.9}
-                        />
-                    </mesh>
+                    
 
                     {/* === DOOR INTERIOR CORRIDOR + ROOM === */}
                     {/* Always render, but pass showRoom prop for lazy loading giant room */}
@@ -1144,14 +1078,15 @@ const DoorSection = ({
                         showRoom={shouldRenderRoom}
                         onReady={handleRoomReady}
                         isExiting={isInsideRoom && isAnimating}
+                        isInsideRoom={isInsideRoom}
                     />
 
                     {/* === DOOR PANEL (pivots for opening) === */}
-                    {/* Pivot Z at 0.01 to be slightly behind frame but in front of wall if needed, or just flush */}
+                    {/* In parent group (y=-0.4): floor is at (-CORRIDOR_HEIGHT/2 + 0.4) = -1.35, so door bottom in world space is -1.75 (floor level) and door top is +0.75 (covers wall hole completely) */}
                     <group ref={doorRef} position={[doorPivotX, 0, 0.01]}>
                         {/* Clickable hitbox (invisible) for pointer events */}
                         <mesh
-                            position={[doorMeshX, -0.2, 0.005]}
+                            position={[doorMeshX, (-CORRIDOR_HEIGHT / 2 + 0.4) + doorHeight / 2, 0.005]}
                             onClick={handleClick}
                             onPointerEnter={handlePointerEnter}
                             onPointerLeave={handlePointerLeave}
@@ -1160,40 +1095,29 @@ const DoorSection = ({
                             <meshBasicMaterial color="#e0e0e0" transparent={true} opacity={0} depthWrite={false} />
                         </mesh>
 
-                        {/* Painted layer (behind sketch) - hidden after 2 frames to precompile shader */}
+                        {/* Main Heritage Wooden Door Panel */}
                         <mesh
-                            ref={doorPaintedRef}
-                            position={[doorMeshX, -0.2, -0.001]}
+                            position={[doorMeshX, (-CORRIDOR_HEIGHT / 2 + 0.4) + doorHeight / 2, 0.02]}
                             scale={[(side === 'right' && (roomConfig.flipPaintedOnRight ?? true)) ? -1 : 1, 1, 1]}
                         >
                             <planeGeometry args={[doorWidth, doorHeight]} />
-                            <meshBasicMaterial color="#e0e0e0"
-                                map={doorPaintedTexture}
-                                transparent={true}
-                                alphaTest={0.5}
-                                roughness={0.8}
+                            <meshBasicMaterial
+                                color="#ffffff"
+                                map={doorTexture}
+                                transparent={false}
+                                side={THREE.DoubleSide}
                             />
                         </mesh>
 
-                        {/* Sketch overlay (front) - brush-stroke discard reveals painted beneath */}
-                        <mesh
-                            position={[doorMeshX, -0.2, 0]}
-                            scale={[(side === 'right' && (roomConfig.flipPaintedOnRight ?? true)) ? -1 : 1, 1, 1]}
-                        >
-                            <planeGeometry args={[doorWidth, doorHeight]} />
-                            <revealMaterial color="#e0e0e0"
-                                ref={doorMaterialRef}
-                                map={doorTexture}
-                                transparent={true}
-                                alphaTest={0.1}
-                                roughness={0.8}
-                                uProgress={0.0}
-                            />
+                        {/* 3D Door Body Thickness */}
+                        <mesh position={[doorMeshX, (-CORRIDOR_HEIGHT / 2 + 0.4) + doorHeight / 2, 0]}>
+                            <boxGeometry args={[doorWidth * 0.98, doorHeight * 0.98, 0.03]} />
+                            <meshBasicMaterial color="#3a2216" roughness={0.7} />
                         </mesh>
 
                         {/* Door Back Texture */}
                         <mesh
-                            position={[doorMeshX, -0.2, -0.01]}
+                            position={[doorMeshX, (-CORRIDOR_HEIGHT / 2 + 0.4) + doorHeight / 2, -0.01]}
                             rotation={[0, Math.PI, 0]}
                             scale={[side === 'right' ? -1 : 1, 1, 1]}
                         >
@@ -1207,8 +1131,8 @@ const DoorSection = ({
                             />
                         </mesh>
 
-                        {/* Handle Layer - pivot at screw position */}
-                        <group ref={handleRef} position={[doorMeshX + (side === 'left' ? 0.45 : -0.45), -0.29, 0.03]}>
+                        {/* Handle Layer - hidden for heritage doors with authentic built-in handles */}
+                        {!doorTexturePath.includes('heritage') && <group ref={handleRef} position={[doorMeshX + (side === 'left' ? 0.45 : -0.45), -0.29, 0.03]}>
                             {/* Painted handle (behind) - hidden after 2 frames */}
                             <mesh ref={handlePaintedRef} position={[side === 'left' ? -0.50 : 0.50, 0.14, -0.001]} scale={[side === 'right' ? -1 : 1, 1, 1]}>
                                 <planeGeometry args={[doorWidth, doorHeight]} />
@@ -1231,7 +1155,7 @@ const DoorSection = ({
                                     uProgress={0.0}
                                 />
                             </mesh>
-                        </group>
+                        </group>}
                     </group>
                 </group>
 

@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useScene } from '../../../context/SceneContext';
 
 import CorridorSegment, { SEGMENT_LENGTH, SEGMENT_START_Z } from './CorridorSegment';
 
@@ -10,6 +11,7 @@ import CorridorSegment, { SEGMENT_LENGTH, SEGMENT_START_Z } from './CorridorSegm
 const SegmentVisibilityWrapper = ({ children, segmentIndex }) => {
     const groupRef = useRef();
     const { camera } = useThree();
+    const { isInRoom } = useScene();
 
     // Z bounds for this segment
     // Segment 0: Z=SEGMENT_START_Z to Z=SEGMENT_START_Z-SEGMENT_LENGTH
@@ -19,6 +21,12 @@ const SegmentVisibilityWrapper = ({ children, segmentIndex }) => {
 
     useFrame(() => {
         if (!groupRef.current) return;
+        // Never hide segments while the visitor is inside any room
+        if (isInRoom) {
+            if (!groupRef.current.visible) groupRef.current.visible = true;
+            return;
+        }
+
         // Camera looks towards -Z. 
         // If camera is significantly "in front" of the segment (e.g., camera Z is much less than endZ), hide it.
         // We reduce the buffer from 20 to 5. Once we pass the segment by 5 units, it disappears, freeing CPU.
@@ -55,6 +63,7 @@ const InfiniteCorridorManager = ({
     setCameraOverride // Function to take over camera control
 }) => {
     const { camera } = useThree();
+    const { isInRoom } = useScene();
     // Pre-mount segments 0 and 1 so shaders compile during preloader.
     // Segment -1 is NOT pre-mounted to avoid visual collision with entrance doors.
     // It mounts dynamically when camera reaches entrance (behind camera = invisible stutter).
@@ -67,6 +76,8 @@ const InfiniteCorridorManager = ({
 
     // Update active segments based on camera position
     useFrame(() => {
+        if (isInRoom) return; // Never unmount or recalculate segments when user is inside any room
+
         const currentSegment = getSegmentFromZ(camera.position.z);
 
         // Render previous, current, and next segment
@@ -94,7 +105,7 @@ const InfiniteCorridorManager = ({
                         segmentIndex={segmentIndex}
                         onDoorEnter={onDoorEnter}
                         hideSegmentDoors={hideDoorsForSegments.includes(segmentIndex)}
-                        zClip={clipSegmentNeg1 && segmentIndex === -1 ? 22 : 100000}
+                        zClip={clipSegmentNeg1 && segmentIndex === -1 ? 20.0 : 100000}
                         setCameraOverride={setCameraOverride}
                     />
                 </SegmentVisibilityWrapper>

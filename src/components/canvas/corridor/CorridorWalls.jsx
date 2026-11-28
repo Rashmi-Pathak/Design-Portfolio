@@ -63,7 +63,7 @@ const DoorWallSegment = ({ position, baseRotationY, width, corridorHeight, wallT
     return (
         <mesh ref={meshRef} position={position}>
             <planeGeometry args={[width, corridorHeight]} />
-            <meshBasicMaterial color="#e0e0e0" map={segTexture} roughness={1} metalness={0} />
+            <meshBasicMaterial color="#ffffff" map={segTexture} roughness={1} metalness={0} />
         </mesh>
     );
 };
@@ -89,16 +89,16 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
 
     // Tekstura listwy przypodłogowej (baseboards)
     // Wymiary obrazka: 1582 x 94 px → aspect ratio 16.83:1
-    const baseboardTexture = useTexture(corridorTextures?.baseboard || '/textures/corridor/texturadoprogow.webp');
+    const baseboardTexture = useTexture(corridorTextures?.baseboard || '/assets/heritage/heritage_walnut_baseboard.jpg');
     baseboardTexture.wrapS = baseboardTexture.wrapT = THREE.RepeatWrapping;
     baseboardTexture.colorSpace = THREE.SRGBColorSpace;
 
     // Load wall texture
-    const wallTexture = useTexture(corridorTextures?.wall || '/textures/corridor/wall_texture.webp');
+    const wallTexture = useTexture(corridorTextures?.wall || '/assets/heritage/heritage_wood_slat_wall.jpg');
     wallTexture.wrapS = wallTexture.wrapT = THREE.RepeatWrapping;
 
     // Load ceiling texture
-    const ceilingTexture = useTexture(corridorTextures?.ceiling || '/textures/corridor/ceiling_texture.webp');
+    const ceilingTexture = useTexture(corridorTextures?.ceiling || '/assets/heritage/heritage_coffered_ceiling.jpg');
     ceilingTexture.wrapS = ceilingTexture.wrapT = THREE.RepeatWrapping;
 
     // Calculate effective geometry based on clipping
@@ -319,7 +319,7 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                             scale={[isMirrored ? -1 : 1, 1, 1]}
                         >
                             <planeGeometry args={[TILE_LENGTH, CENTER_WIDTH]} />
-                            <meshBasicMaterial color="#e0e0e0"
+                            <meshBasicMaterial color="#ffffff"
                                 map={floorTexture}
                                 side={THREE.DoubleSide}
                                 roughness={1}
@@ -337,7 +337,7 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                             scale={[isMirrored ? -1 : 1, 1, 1]}
                         >
                             <planeGeometry args={[TILE_LENGTH, SIDE_WIDTH]} />
-                            <meshBasicMaterial color="#e0e0e0"
+                            <meshBasicMaterial color="#ffffff"
                                 map={leftSideTexture}
                                 side={THREE.DoubleSide}
                                 roughness={1}
@@ -355,7 +355,7 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                             scale={[isMirrored ? -1 : 1, 1, 1]}
                         >
                             <planeGeometry args={[TILE_LENGTH, SIDE_WIDTH]} />
-                            <meshBasicMaterial color="#e0e0e0"
+                            <meshBasicMaterial color="#ffffff"
                                 map={rightSideTexture}
                                 side={THREE.DoubleSide}
                                 roughness={1}
@@ -370,47 +370,60 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
             })()}
 
 
-            {/* Ceiling with texture - alternating tiles for seamless pattern */}
+            {/* === 3D ARCHITECTURAL WOODEN GRID CEILING (Heritage Indian Gallery) === */}
             {(() => {
-                const tileLength = 10; // Match floor tile length
-                const tileWidth = 7;   // Ceiling width (matching corridor)
+                const tileWidth = 7.0;     // Full corridor width
+                const tileLength = 7.0;    // Exact 1:1 square for authentic 3x3 coffered grid
                 const tiles = [];
                 const ceilingY = corridorHeight / 2;
-
-                // Use same global Z alignment as floor
                 const segmentEndZ = effectiveStart - effectiveLength;
 
-                // First tile position with fine-tuned offset (same as floor)
-                const CEILING_START_OFFSET = 2; // Match floor offset
                 const firstTileIndex = Math.floor(effectiveStart / tileLength);
-                let tileZ = firstTileIndex * tileLength - tileLength / 2 + CEILING_START_OFFSET;
+                let tileZ = firstTileIndex * tileLength - tileLength / 2;
+
+                // Beam dimensions for visible thickness and depth
+                const beamWidth = 0.16;
+                const beamDepth = 0.10;
+                const woodBeamColor = "#784b25";
 
                 while (tileZ + tileLength / 2 > segmentEndZ) {
-                    // Use global tile index for alternating pattern
-                    const globalTileIndex = Math.round(tileZ / tileLength);
-                    const isMirrored = Math.abs(globalTileIndex) % 2 === 1;
-
                     tiles.push(
-                        <mesh
-                            key={`ceiling-tile-${tileZ.toFixed(1)}`}
-                            position={[0, ceilingY, tileZ]}
-                            rotation={[Math.PI / 2, 0, isMirrored ? Math.PI : 0]}
-                            scale={[isMirrored ? -1 : 1, 1, 1]}
-                        >
-                            <planeGeometry args={[tileWidth, tileLength]} />
-                            <meshBasicMaterial color="#e0e0e0"
-                                map={ceilingTexture}
-                                map-repeat={[tileWidth / 2, tileLength / 2]}
-                                side={THREE.DoubleSide}
-                                roughness={1}
-                                metalness={0}
-                            />
-                        </mesh>
+                        <group key={`coffered-ceiling-${tileZ.toFixed(1)}`} position={[0, ceilingY, tileZ]}>
+                            {/* 1. Recessed Illuminated Ceiling Panels (3x3 grid texture) */}
+                            <mesh rotation={[Math.PI / 2, 0, 0]}>
+                                <planeGeometry args={[tileWidth, tileLength]} />
+                                <meshBasicMaterial
+                                    color="#ffffff"
+                                    map={ceilingTexture}
+                                    side={THREE.DoubleSide}
+                                />
+                            </mesh>
+
+                            {/* 2. 3D Architectural Beams - Dividing into 3x3 grid with depth */}
+                            {/* Longitudinal Beams (along Z) */}
+                            {[-tileWidth / 6, tileWidth / 6].map((bx, bi) => (
+                                <mesh key={`beam-z-${bi}`} position={[bx, -beamDepth / 2, 0]}>
+                                    <boxGeometry args={[beamWidth, beamDepth, tileLength]} />
+                                    <meshBasicMaterial color={woodBeamColor} roughness={0.7} />
+                                </mesh>
+                            ))}
+
+                            {/* Transverse Cross-Beams (across X) */}
+                            {[-tileLength / 6, tileLength / 6].map((bz, bzi) => (
+                                <mesh key={`beam-x-${bzi}`} position={[0, -beamDepth / 2, bz]}>
+                                    <boxGeometry args={[tileWidth, beamDepth, beamWidth]} />
+                                    <meshBasicMaterial color={woodBeamColor} roughness={0.7} />
+                                </mesh>
+                            ))}
+                        </group>
                     );
                     tileZ -= tileLength;
                 }
                 return tiles;
             })()}
+
+            {/* Subtle warm ambient illumination from the ceiling glow */}
+            <ambientLight intensity={0.45} color="#fff4e0" />
 
             {/* Render Wall Segments with texture */}
             {/* Skip 'connector' and 'door' segments - door segments are now handled by DoorSection */}
@@ -463,7 +476,7 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                             {/* Main Wall Segment */}
                             <mesh>
                                 <planeGeometry args={[seg.width, corridorHeight]} />
-                                <meshBasicMaterial color="#e0e0e0"
+                                <meshBasicMaterial color="#ffffff"
                                     map={segTexture}
                                     roughness={1}
                                     metalness={0}
@@ -473,7 +486,7 @@ const CorridorWalls = ({ zStart = 10, length = 80, doorPositions = [], zClip = 1
                             {/* Baseboard (Listwa przypodłogowa) - przycięta przy drzwiach */}
                             <mesh position={[bbOffsetX, -corridorHeight / 2 + 0.075, 0.01]}>
                                 <planeGeometry args={[bbWidth, 0.15]} />
-                                <meshBasicMaterial color="#e0e0e0"
+                                <meshBasicMaterial color="#ffffff"
                                     map={bbTexture}
                                     roughness={0.8}
                                     side={THREE.DoubleSide}

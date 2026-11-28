@@ -29,7 +29,7 @@ const NATURAL_TILE_W = (1582 / 94) * 0.15;
  * Contains corridor + room at the end. Room rendering goes through the
  * room registry (rooms[].type → component), so rooms are pluggable.
  */
-const RoomInterior = memo(({ label, showRoom, onReady, isExiting }) => {
+const RoomInterior = memo(({ label, showRoom, onReady, isExiting, isInsideRoom }) => {
     const { corridorWidth, corridorHeight, corridorDepth } = ROOM_CONFIG;
     const halfDepth = corridorDepth / 2;
 
@@ -187,7 +187,7 @@ const RoomInterior = memo(({ label, showRoom, onReady, isExiting }) => {
                 <group>
                     <group position={[0, -0.5, -corridorDepth]}>
                         <Suspense fallback={null}>
-                            <RoomComponent showRoom={showRoom} onReady={onReady} isExiting={isExiting} content={room.content} />
+                            <RoomComponent showRoom={showRoom} onReady={onReady} isExiting={isExiting} isInsideRoom={isInsideRoom} content={room.content} />
                         </Suspense>
                     </group>
                 </group>

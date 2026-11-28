@@ -1,15 +1,8 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useScene } from '../../../context/SceneContext';
-import { resolveDoorZ } from '../../../context/SiteConfigContext';
+import { resolveDoorZ, useRooms } from '../../../context/SiteConfigContext';
 import { siteConfig } from '../../../site.config';
-
-// Door positions (Global Z for Segment 0), 由配置 rooms[].relativeZ 计算：
-// Z = 10 (Start Z) + relativeZ + 2 (Door Offset)
-const DOOR_POSITIONS_Z = siteConfig.rooms.reduce((acc, room) => {
-    acc[room.id] = resolveDoorZ(room.relativeZ);
-    return acc;
-}, {});
 
 /**
  * TeleportRoom Component
@@ -32,11 +25,20 @@ const TeleportRoom = memo(() => {
     } = useScene();
     const { camera } = useThree();
     const hasPositioned = useRef(false);
+    const rooms = useRooms();
+
+    const doorPositionsZ = useMemo(() => {
+        const sourceRooms = (rooms && rooms.length > 0) ? rooms : siteConfig.rooms;
+        return sourceRooms.reduce((acc, room) => {
+            acc[room.id] = resolveDoorZ(room.relativeZ);
+            return acc;
+        }, {});
+    }, [rooms]);
 
     // Position camera when entering 'teleporting' phase
     useEffect(() => {
         if (teleportPhase === 'teleporting' && teleportTarget && !hasPositioned.current) {
-            const doorZ = DOOR_POSITIONS_Z[teleportTarget];
+            const doorZ = doorPositionsZ[teleportTarget];
 
             if (doorZ !== undefined) {
                 // Place camera 8 units "before" the door (towards positive Z)
@@ -71,7 +73,7 @@ const TeleportRoom = memo(() => {
         if (!isTeleporting) {
             hasPositioned.current = false;
         }
-    }, [teleportPhase, teleportTarget, isTeleporting, isFastTeleport, camera, openTeleportTransition, completeTeleport]);
+    }, [teleportPhase, teleportTarget, isTeleporting, isFastTeleport, camera, openTeleportTransition, completeTeleport, doorPositionsZ]);
 
     // Don't render anything - we just manipulate camera
     return null;
