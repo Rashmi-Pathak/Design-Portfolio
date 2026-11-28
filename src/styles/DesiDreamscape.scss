@@ -1,0 +1,666 @@
+$dd-dark: #141011;
+$dd-ivory: #f5efe4;
+$dd-ivory-soft: rgba(245, 239, 228, 0.78);
+$dd-gold: #d8b27a;
+$dd-gold-light: #ead0a3;
+$dd-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+$dd-calligraphy: 'Pinyon Script', 'Caveat', cursive;
+$dd-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+.desi-exhibition {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: $dd-dark;
+  color: $dd-ivory;
+  font-family: $dd-sans;
+  overflow: hidden;
+  transition: opacity 0.45s ease;
+
+  &--exiting {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__canvas-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  &__webgl-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      max-width: 300px;
+      border-radius: 6px;
+    }
+  }
+}
+
+/* Fixed Moody Studio Background Stack (crossfades Left <-> Right smoothly) */
+.desi-bg-stack {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  &__layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.85s ease;
+
+    &.is-visible {
+      opacity: 1;
+    }
+  }
+}
+
+.desi-hud__progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 30;
+  background: rgba($dd-gold, 0.18);
+}
+
+.desi-hud__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, $dd-gold, $dd-gold-light);
+  transition: width 0.08s linear;
+}
+
+.desi-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.05rem clamp(5.5rem, 12vw, 12.5rem) 1.05rem clamp(4.75rem, 6vw, 5.5rem);
+  background: linear-gradient(180deg, rgba(16, 12, 13, 0.78) 0%, rgba(16, 12, 13, 0) 100%);
+  pointer-events: none;
+
+  @media (max-width: 900px) {
+    padding: 0.9rem 1rem;
+  }
+
+  button {
+    pointer-events: auto;
+    font-family: $dd-sans;
+    cursor: pointer;
+  }
+
+  &__btn,
+  &__icon-btn {
+    background: rgba(20, 16, 17, 0.55);
+    border: 1px solid rgba($dd-gold, 0.38);
+    color: $dd-ivory;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.2s ease, background 0.2s ease;
+
+    &:hover {
+      border-color: $dd-gold;
+      background: rgba($dd-gold, 0.2);
+    }
+  }
+
+  &__center {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+  }
+
+  &__wordmark {
+    font-family: $dd-serif;
+    font-size: clamp(1rem, 1.35vw, 1.3rem);
+    letter-spacing: 0.24em;
+    font-weight: 500;
+    color: $dd-ivory;
+  }
+
+  &__counter {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    color: $dd-gold;
+    font-weight: 500;
+  }
+
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.desi-index-drawer {
+  position: fixed;
+  top: 4.25rem;
+  right: clamp(1rem, 3vw, 2.5rem);
+  z-index: 28;
+  width: min(360px, 92vw);
+  padding: 1.1rem;
+  border-radius: 12px;
+  background: rgba(22, 18, 19, 0.94);
+  border: 1px solid rgba($dd-gold, 0.35);
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    color: $dd-gold;
+    padding-bottom: 0.7rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid rgba($dd-gold, 0.22);
+
+    small {
+      color: $dd-gold-light;
+    }
+  }
+
+  &__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: $dd-ivory-soft;
+      text-align: left;
+      font-size: 0.78rem;
+      cursor: pointer;
+
+      .num {
+        font-family: $dd-serif;
+        font-weight: 600;
+        color: $dd-gold;
+        min-width: 1.4rem;
+      }
+
+      .name {
+        flex: 1;
+      }
+
+      .side {
+        font-size: 0.65rem;
+        letter-spacing: 0.12em;
+        color: $dd-gold-light;
+      }
+
+      &:hover,
+      &.is-active {
+        color: $dd-ivory;
+        background: rgba($dd-gold, 0.14);
+        border-color: rgba($dd-gold, 0.35);
+      }
+    }
+  }
+}
+
+.desi-seven-dots {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(20, 16, 17, 0.72);
+  border: 1px solid rgba($dd-gold, 0.32);
+  backdrop-filter: blur(10px);
+
+  button {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: $dd-serif;
+    font-size: 0.82rem;
+    color: $dd-ivory-soft;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: $dd-ivory;
+      border-color: rgba($dd-gold, 0.45);
+    }
+
+    &.is-active {
+      background: $dd-gold;
+      color: #161112;
+      font-weight: 600;
+    }
+  }
+}
+
+/* REAL VERTICALLY SCROLLING TRACK */
+.desi-scroll-track {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba($dd-gold, 0.4) transparent;
+}
+
+.desi-hero-section {
+  position: relative;
+  width: 100%;
+  height: 112vh;
+  min-height: 620px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: visible;
+
+  &__media-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    // Feather the bottom 45% directly to transparent so bg-transition.jpg shows through seamlessly
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 54%,
+      rgba(0, 0, 0, 0.6) 78%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 54%,
+      rgba(0, 0, 0, 0.6) 78%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+
+  &__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  &__scrim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at 50% 45%,
+      rgba(18, 12, 11, 0.28) 0%,
+      rgba(18, 12, 11, 0.62) 100%
+    );
+    pointer-events: none;
+  }
+
+  &__content {
+    position: relative;
+    z-index: 2;
+    max-width: 48rem;
+    padding: 2rem 1.5rem;
+    color: $dd-ivory;
+    will-change: transform, opacity;
+  }
+
+  &__eyebrow {
+    font-size: 0.76rem;
+    letter-spacing: 0.3em;
+    color: $dd-gold;
+    margin: 0 0 0.85rem;
+  }
+
+  &__title {
+    font-family: $dd-serif;
+    font-size: clamp(2.8rem, 6.2vw, 5.4rem);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    line-height: 1.04;
+    margin: 0 0 0.65rem;
+    text-shadow: 0 6px 32px rgba(0, 0, 0, 0.65);
+  }
+
+  &__calligraphy {
+    font-family: $dd-calligraphy;
+    font-size: clamp(1.9rem, 3.3vw, 2.85rem);
+    color: $dd-gold-light;
+    margin: 0 0 0.65rem;
+  }
+
+  &__note {
+    font-family: $dd-serif;
+    font-size: clamp(1rem, 1.35vw, 1.25rem);
+    color: $dd-ivory-soft;
+    margin: 0 auto 2rem;
+    max-width: 32rem;
+  }
+
+  &__scroll {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    background: transparent;
+    border: none;
+    color: $dd-ivory;
+    font-family: $dd-sans;
+    font-size: 0.72rem;
+    letter-spacing: 0.28em;
+    cursor: pointer;
+
+    .arrow {
+      font-size: 1.25rem;
+      animation: desiFloat 2s ease-in-out infinite;
+    }
+  }
+}
+
+.desi-interlude-section {
+  height: 55vh;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+
+  &__kicker {
+    font-size: 0.74rem;
+    letter-spacing: 0.32em;
+    color: $dd-gold;
+    margin: 0 0 0.6rem;
+    font-weight: 500;
+  }
+
+  &__title {
+    font-family: $dd-serif;
+    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+    font-weight: 400;
+    color: $dd-ivory;
+    margin: 0 0 0.4rem;
+  }
+
+  &__sub {
+    font-family: $dd-calligraphy;
+    font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+    color: $dd-gold-light;
+    margin: 0;
+  }
+}
+
+.desi-print-section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 5.5rem clamp(2.5rem, 7vw, 7.5rem);
+
+  &--right {
+    justify-content: flex-end;
+  }
+
+  &--left {
+    justify-content: flex-start;
+  }
+
+  @media (max-width: 900px) {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 4rem 1.25rem 4.75rem;
+  }
+}
+
+/* CARDLESS EDITORIAL TYPOGRAPHY WRITTEN DIRECTLY ON THE BACKGROUND */
+.desi-print-copy {
+  position: relative;
+  width: min(460px, 42vw);
+  padding: 1rem 0;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+
+  @media (max-width: 900px) {
+    width: 92vw;
+    background: linear-gradient(180deg, rgba(20, 16, 17, 0) 0%, rgba(20, 16, 17, 0.72) 28%);
+    padding: 1.5rem 1rem 0.5rem;
+    border-radius: 12px;
+  }
+
+  &__ornament {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 240px;
+    height: auto;
+    opacity: 0.85;
+    pointer-events: none;
+
+    &--right {
+      right: -4.25rem;
+    }
+
+    &--left {
+      left: -4.25rem;
+    }
+
+    @media (max-width: 1100px) {
+      display: none;
+    }
+  }
+
+  &__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.24em;
+    color: $dd-gold;
+    margin: 0 0 0.85rem;
+    font-weight: 500;
+  }
+
+  &__eyebrow-line {
+    width: 28px;
+    height: 1px;
+    background: rgba($dd-gold, 0.55);
+  }
+
+  &__title-wrap {
+    margin: 0 0 1.4rem;
+  }
+
+  &__title-img {
+    display: block;
+    width: clamp(240px, 26vw, 370px);
+    max-width: 100%;
+    height: auto;
+    max-height: 220px;
+    object-fit: contain;
+    object-position: left center;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &__calligraphy {
+    font-family: $dd-calligraphy;
+    font-size: clamp(1.65rem, 2.4vw, 2.3rem);
+    line-height: 1.22;
+    color: $dd-gold-light;
+    margin: 0 0 1rem;
+  }
+
+  &__accent-bar {
+    width: 36px;
+    height: 2px;
+    background: $dd-gold;
+    margin: 0 0 1rem;
+  }
+
+  &__desc {
+    font-family: $dd-serif;
+    font-size: clamp(1rem, 1.18vw, 1.16rem);
+    line-height: 1.64;
+    color: $dd-ivory-soft;
+    margin: 0 0 1.3rem;
+    max-width: 26rem;
+  }
+
+  &__swatches {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 1.55rem;
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  &__count {
+    font-family: $dd-serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.16em;
+    color: $dd-ivory-soft;
+  }
+
+  &__rule {
+    flex: 1;
+    height: 1px;
+    background: rgba($dd-gold, 0.35);
+  }
+
+  &__next {
+    background: transparent;
+    border: none;
+    font-family: $dd-sans;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: $dd-ivory;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: $dd-gold;
+    }
+  }
+}
+
+.desi-swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+@keyframes desiFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 768px) {
+  .desi-hud {
+    padding: 0.8rem 11.5rem 0.8rem 4.75rem;
+
+    &__btn,
+    &__icon-btn {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.62rem;
+    }
+
+    &__nav {
+      display: none;
+    }
+  }
+
+  .desi-drawer {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .desi-seven-dots {
+    bottom: 0.75rem;
+    gap: 0.25rem;
+    padding: 0.28rem 0.5rem;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    button {
+      width: 1.7rem;
+      height: 1.7rem;
+      font-size: 0.74rem;
+    }
+  }
+
+  .desi-hero-section {
+    height: 100svh;
+    min-height: 540px;
+  }
+
+  .desi-print-section {
+    min-height: 92svh;
+    padding: 3.5rem 1rem 4.5rem;
+  }
+
+  .desi-print-copy__title-img {
+    width: min(240px, 72vw);
+    max-height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desi-bg-stack__layer {
+    transition: none;
+  }
+  .desi-hero-section__scroll .arrow {
+    animation: none;
+  }
+}

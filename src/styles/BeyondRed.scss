@@ -1,0 +1,2152 @@
+// =============================================================================
+// BEYOND RED — Immersive Art & Textile Exhibition Styles
+// =============================================================================
+
+$br-charcoal: #10100f;
+$br-black: #080808;
+$br-amber: #a65e1d;
+$br-gold: #f2c62b;
+$br-mustard: #c89b24;
+$br-ivory: #f3ebdd;
+$br-grey: #bdb9af;
+$br-paper: #f7f3eb;
+
+$br-font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+$br-font-display: 'Cormorant Garamond', Georgia, serif;
+$br-font-sans: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+$br-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+.beyond-red-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background-color: $br-black;
+  color: $br-ivory;
+  font-family: $br-font-sans;
+  opacity: 0;
+  transition: opacity 0.45s $br-ease;
+  overflow: hidden;
+
+  &.is-visible {
+    opacity: 1;
+  }
+
+  &.is-exiting {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.br-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transform: translateZ(0);
+  will-change: transform;
+  contain: strict;
+
+  &__image {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  &__vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(16, 16, 15, 0.18) 0%, rgba(8, 8, 8, 0.72) 78%),
+      linear-gradient(180deg, rgba(8, 8, 8, 0.28) 0%, rgba(16, 16, 15, 0.56) 45%, rgba(8, 8, 8, 0.8) 100%);
+  }
+}
+
+.beyond-red-scroll {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  transform: translateZ(0);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 155, 36, 0.35) transparent;
+}
+
+.br-container {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3.25rem);
+}
+
+.is-gold {
+  color: $br-gold;
+}
+
+.br-eyebrow {
+  font-family: $br-font-sans;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: $br-mustard;
+  margin-bottom: 0.65rem;
+}
+
+// =============================================================================
+// NAVIGATION
+// =============================================================================
+
+.br-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  width: 100%;
+  padding: 0.95rem clamp(13.5rem, 15.2vw, 15rem) 0.9rem clamp(5.75rem, 6.5vw, 6.75rem);
+  background: rgba(8, 8, 8, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(243, 235, 221, 0.08);
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+
+  &.is-scrolled {
+    background: rgba(8, 8, 8, 0.82);
+    border-bottom-color: rgba(200, 155, 36, 0.22);
+  }
+
+  &__inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  &__back {
+    font-family: $br-font-sans;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: $br-grey;
+    padding: 0.36rem 0.75rem;
+    border: 1px solid rgba(243, 235, 221, 0.2);
+    border-radius: 9999px;
+    background: rgba(16, 16, 15, 0.55);
+    cursor: pointer;
+    transition: color 0.25s ease, border-color 0.25s ease;
+
+    &:hover {
+      color: $br-gold;
+      border-color: rgba(242, 198, 43, 0.55);
+    }
+  }
+
+  &__brand {
+    font-family: $br-font-serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.18em;
+    color: $br-ivory;
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 1.5vw, 1.6rem);
+    flex-wrap: wrap;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: none;
+    border: none;
+    padding: 0.25rem 0;
+    font-family: $br-font-sans;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: $br-grey;
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+    transition: color 0.25s ease, border-color 0.25s ease;
+
+    &:hover,
+    &.is-active {
+      color: $br-ivory;
+      border-bottom-color: $br-gold;
+    }
+  }
+
+  &__num {
+    color: $br-mustard;
+    font-size: 0.65rem;
+  }
+}
+
+// =============================================================================
+// ENTRANCE HERO & AVARA UI VIDEO SPHERE
+// =============================================================================
+
+.br-hero {
+  position: relative;
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1.25rem 3.5rem;
+  text-align: center;
+  overflow: visible;
+
+  &__sphere-wrap {
+    width: 100%;
+    max-width: 1120px;
+    overflow: visible;
+  }
+
+  &__typography {
+    position: relative;
+    z-index: 4;
+    margin-top: -0.75rem;
+    max-width: 720px;
+    padding: 0 1rem;
+  }
+
+  &__wordmark-wrap {
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    animation: brFloat 5s ease-in-out infinite;
+  }
+
+  &__wordmark {
+    width: clamp(230px, 28vw, 390px);
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.72));
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-weight: 400;
+    font-size: clamp(2.8rem, 6.2vw, 5.1rem);
+    letter-spacing: 0.14em;
+    line-height: 1.04;
+    color: $br-ivory;
+    text-shadow: 0 8px 32px rgba(0, 0, 0, 0.75);
+  }
+
+  &__divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    margin: 0.85rem auto;
+    max-width: 340px;
+  }
+
+  &__line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(242, 198, 43, 0.75), transparent);
+  }
+
+  &__star {
+    color: $br-gold;
+    font-size: 0.75rem;
+  }
+
+  &__subtitle {
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: clamp(1.15rem, 2vw, 1.55rem);
+    color: $br-ivory;
+    opacity: 0.92;
+  }
+
+  &__meta {
+    margin-top: 0.75rem;
+    font-family: $br-font-sans;
+    font-size: 0.68rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: $br-grey;
+  }
+
+  &__cta {
+    margin-top: 1.5rem;
+    background: rgba(16, 16, 15, 0.55);
+    border: 1px solid rgba(242, 198, 43, 0.45);
+    color: $br-ivory;
+    padding: 0.7rem 1.55rem;
+    border-radius: 9999px;
+    font-family: $br-font-sans;
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+
+    &:hover {
+      background: rgba(166, 94, 29, 0.32);
+      border-color: $br-gold;
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@keyframes brFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.br-sphere-gallery {
+  position: relative;
+  width: 100%;
+  height: clamp(540px, 64vh, 640px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  user-select: none;
+
+  &__glow {
+    position: absolute;
+    width: 56%;
+    height: 56%;
+    top: 22%;
+    left: 22%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 198, 43, 0.14), rgba(166, 94, 29, 0.06), transparent 70%);
+    filter: blur(60px);
+    pointer-events: none;
+  }
+
+  &__orbit-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(94%, 880px);
+    height: auto;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.9;
+  }
+
+  &__stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective-origin: 50% 50%;
+    transform-style: preserve-3d;
+    touch-action: none;
+  }
+
+  &__rig {
+    position: relative;
+    pointer-events: none;
+    transform-style: preserve-3d;
+  }
+
+  &__card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    overflow: hidden;
+    background-color: #111;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 18px rgba(242, 198, 43, 0.12);
+    cursor: pointer;
+    pointer-events: auto;
+    will-change: transform, opacity, filter;
+  }
+
+  &__media {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  &__vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.42), transparent 55%);
+    pointer-events: none;
+  }
+}
+
+// =============================================================================
+// HANGING VERTICAL SPIRAL CHANDELIER SECTION
+// =============================================================================
+
+.br-spiral-section {
+  position: relative;
+  min-height: 105vh;
+  padding: clamp(2rem, 4vh, 3.5rem) clamp(1.25rem, 3vw, 3rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: transparent;
+  opacity: 1;
+
+  &__stage {
+    width: 100%;
+    height: clamp(740px, 95vh, 960px);
+    position: relative;
+    overflow: visible;
+  }
+}
+
+.br-spiral-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.br-spiral-layout {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.75rem, 1.8vw, 1.75rem);
+}
+
+.br-spiral-side {
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+
+  &--left {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  &--right {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  &__word {
+    font-family: $br-font-serif;
+    font-weight: 400;
+    font-size: clamp(1.55rem, 2.45vw, 2.55rem);
+    letter-spacing: 0.08em;
+    line-height: 1.05;
+    color: $br-ivory;
+    max-width: 100%;
+
+    &.is-gold {
+      color: $br-gold;
+    }
+  }
+
+  &__sub {
+    max-width: 260px;
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: clamp(0.98rem, 1.25vw, 1.15rem);
+    line-height: 1.5;
+    color: $br-grey;
+  }
+}
+
+.infinite-spiral {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 680px;
+  overflow: visible;
+  isolation: isolate;
+
+  &__stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  &__item {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: var(--infinite-spiral-card-width);
+    height: var(--infinite-spiral-card-height);
+    padding: 0;
+    overflow: hidden;
+    border: 1.5px solid rgba(242, 198, 43, 0.48);
+    border-radius: var(--infinite-spiral-card-radius);
+    background: #141413;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 20px rgba(242, 198, 43, 0.14);
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    will-change: transform, opacity, filter;
+    cursor: pointer;
+    transition: border-color 0.25s ease;
+
+    &:hover {
+      border-color: $br-gold;
+    }
+  }
+
+  &__image {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-position: center;
+    user-select: none;
+    pointer-events: none;
+  }
+}
+
+.br-spiral-controls {
+  max-width: 1240px;
+  width: 100%;
+  margin: 0.5rem auto 0;
+  padding: 0 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+
+  &__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+}
+
+.br-spiral-btn {
+  background: rgba(16, 16, 15, 0.72);
+  border: 1px solid rgba(242, 198, 43, 0.35);
+  color: $br-ivory;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.25s ease, color 0.25s ease;
+
+  &--text {
+    width: auto;
+    padding: 0 1rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  &:hover {
+    border-color: $br-gold;
+    color: $br-gold;
+  }
+}
+
+.br-spiral-active-caption {
+  background: none;
+  border: none;
+  color: $br-ivory;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+
+  &__title {
+    font-family: $br-font-serif;
+    font-size: 1.05rem;
+    color: $br-ivory;
+  }
+
+  &__sub {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $br-mustard;
+  }
+}
+
+.br-spiral-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.25rem 0.5rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.br-spiral-thumb {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(243, 235, 221, 0.2);
+  padding: 0;
+  background: #111;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  &.is-active,
+  &:hover {
+    opacity: 1;
+    border-color: $br-gold;
+    transform: translateY(-2px);
+  }
+}
+
+// =============================================================================
+// SHARED SECTION HEADERS & SCROLL REVEAL
+// =============================================================================
+
+.br-section {
+  position: relative;
+  padding: clamp(4.5rem, 8vw, 7rem) 0;
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.75s $br-ease, transform 0.75s $br-ease;
+
+  &.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  &__header {
+    margin-bottom: clamp(2.2rem, 4vw, 3.4rem);
+
+    &--centered {
+      text-align: center;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 4vw, 3.15rem);
+    letter-spacing: 0.08em;
+    color: $br-ivory;
+    line-height: 1.12;
+  }
+
+  &__subtitle {
+    margin-top: 0.6rem;
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: clamp(1.08rem, 1.6vw, 1.35rem);
+    color: $br-grey;
+  }
+}
+
+// =============================================================================
+// 01 — THE STORY (MAGAZINE SPREAD)
+// =============================================================================
+
+.br-story {
+  &__spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+    align-items: center;
+  }
+
+  &__quote {
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: clamp(1.3rem, 2.1vw, 1.7rem);
+    line-height: 1.55;
+    color: $br-ivory;
+    border-left: 2px solid $br-gold;
+    padding-left: 1.25rem;
+    margin: 0 0 1.35rem;
+  }
+
+  &__body {
+    font-size: 0.96rem;
+    line-height: 1.8;
+    color: $br-grey;
+    margin-bottom: 1.6rem;
+  }
+
+  &__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  &__swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    color: $br-ivory;
+  }
+
+  &__dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(243, 235, 221, 0.35);
+
+    &.is-yellow {
+      background: $br-gold;
+    }
+
+    &.is-black {
+      background: #0d0d0d;
+    }
+  }
+
+  &__themes {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__theme-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.72rem;
+    border: 1px solid rgba(200, 155, 36, 0.3);
+    border-radius: 9999px;
+    color: $br-ivory;
+    background: rgba(16, 16, 15, 0.55);
+  }
+
+  &__collage {
+    position: relative;
+    padding: 1.5rem 0 2.5rem;
+  }
+
+  &__card {
+    border: 1px solid rgba(242, 198, 43, 0.25);
+    background: #141413;
+    padding: 8px;
+    cursor: pointer;
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+    transition: transform 0.35s $br-ease, border-color 0.35s ease;
+
+    img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    &:hover {
+      border-color: $br-gold;
+      transform: translateY(-4px);
+    }
+
+    &--main {
+      width: 100%;
+      text-align: left;
+    }
+
+    &--float-a {
+      position: absolute;
+      width: 34%;
+      top: -1rem;
+      right: -1rem;
+      transform: rotate(3deg);
+    }
+
+    &--float-b {
+      position: absolute;
+      width: 24%;
+      bottom: 0;
+      left: -1rem;
+      transform: rotate(-3deg);
+    }
+
+    &--float-c {
+      position: absolute;
+      width: 26%;
+      bottom: -0.5rem;
+      right: 1.5rem;
+      transform: rotate(2.5deg);
+    }
+  }
+
+  &__cap {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: $br-grey;
+  }
+
+  &__strip {
+    margin-top: 3rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  &__mini {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    background: rgba(16, 16, 15, 0.65);
+    border: 1px solid rgba(243, 235, 221, 0.12);
+    color: $br-ivory;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.25s ease;
+
+    img {
+      width: 96px;
+      height: 68px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      border-color: rgba(242, 198, 43, 0.5);
+    }
+  }
+
+  &__mini-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  &__mini-title {
+    font-family: $br-font-serif;
+    font-size: 0.95rem;
+  }
+
+  &__mini-sub {
+    font-size: 0.76rem;
+    color: $br-grey;
+  }
+}
+
+// =============================================================================
+// 02 — LANGUAGE OF COLOUR: SUSPENDED 3D PERSPECTIVE ART MUSEUM EXHIBITION
+// =============================================================================
+
+.br-museum {
+  position: relative;
+  color: $br-ivory;
+
+  &__room {
+    position: relative;
+    background: transparent;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  &__content {
+    position: relative;
+    z-index: 2;
+    max-width: 1460px;
+    padding-top: clamp(2.25rem, 4.5vw, 3.5rem);
+    padding-bottom: clamp(2rem, 3.5vw, 3rem);
+  }
+
+  &__header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto clamp(2rem, 4vw, 3rem);
+  }
+
+  &__eyebrow {
+    font-family: $br-font-sans;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: $br-mustard;
+    margin-bottom: 0.65rem;
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 3.9vw, 3.1rem);
+    letter-spacing: 0.1em;
+    color: $br-ivory;
+    line-height: 1.12;
+  }
+
+  &__subtitle {
+    margin-top: 0.7rem;
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: clamp(1.1rem, 1.65vw, 1.38rem);
+    color: $br-grey;
+  }
+
+  &__descriptor {
+    margin-top: 0.75rem;
+    font-family: $br-font-sans;
+    font-size: 0.66rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: $br-mustard;
+  }
+
+  // Sweeping 6-canvas 3D perspective wing matching the museum reference
+  &__gallery {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(0.65rem, 1.4vw, 1.35rem);
+    align-items: start;
+    perspective: 1400px;
+    transform-style: preserve-3d;
+  }
+
+  &__slot {
+    transform-style: preserve-3d;
+    transition: transform 0.45s $br-ease;
+
+    &.wing-l1 {
+      transform: rotateY(16deg) scale(1.04);
+      margin-top: 0;
+    }
+
+    &.wing-l2 {
+      transform: rotateY(11deg) scale(0.98);
+      margin-top: 1.25rem;
+    }
+
+    &.wing-l3 {
+      transform: rotateY(6deg) scale(0.92);
+      margin-top: 2.35rem;
+    }
+
+    &.wing-r3 {
+      transform: rotateY(-6deg) scale(0.92);
+      margin-top: 2.35rem;
+    }
+
+    &.wing-r2 {
+      transform: rotateY(-11deg) scale(0.98);
+      margin-top: 1.25rem;
+    }
+
+    &.wing-r1 {
+      transform: rotateY(-16deg) scale(1.04);
+      margin-top: 0;
+    }
+  }
+
+  &__bench-row {
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(2rem, 3.8vw, 3.2rem);
+  }
+
+  &__bench {
+    width: clamp(200px, 26vw, 300px);
+    height: 26px;
+    background: linear-gradient(180deg, #f3ebdd 0%, #c8bfa9 100%);
+    border-radius: 3px;
+    box-shadow: 0 22px 40px rgba(0, 0, 0, 0.7), 0 0 26px rgba(242, 198, 43, 0.14);
+    border-bottom: 4px solid #7d725e;
+  }
+
+  &__closeups {
+    margin-top: clamp(3rem, 5vw, 4.5rem);
+  }
+
+  &__closeups-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: $br-mustard;
+    margin-bottom: 1rem;
+  }
+
+  // Subtle warm floor reflection that blends seamlessly into the room background
+  &__floor {
+    height: 56px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(166, 94, 29, 0.16), transparent 72%);
+  }
+}
+
+.br-museum-piece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 44px;
+  transform-style: preserve-3d;
+  transition: transform 0.45s $br-ease;
+
+  // Overhead directional spotlight & warm golden beam
+  &__spotlight {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 220px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__fixture {
+    width: 22px;
+    height: 10px;
+    border-radius: 3px 3px 6px 6px;
+    background: linear-gradient(180deg, #5c5140, #1f1b15);
+    border: 1px solid rgba(242, 198, 43, 0.28);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  }
+
+  &__beam {
+    width: 92%;
+    height: 185px;
+    margin-top: -2px;
+    background: radial-gradient(
+      ellipse at 50% 0%,
+      rgba(242, 198, 43, 0.32) 0%,
+      rgba(166, 94, 29, 0.12) 52%,
+      transparent 82%
+    );
+    clip-path: polygon(44% 0%, 56% 0%, 100% 100%, 0% 100%);
+    opacity: 0.78;
+    transition: opacity 0.4s ease;
+  }
+
+  // Dual thin vertical suspension wires
+  &__wires {
+    position: absolute;
+    top: 0;
+    left: 14%;
+    right: 14%;
+    bottom: calc(100% - 56px);
+    pointer-events: none;
+  }
+
+  &__wire {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(243, 235, 221, 0.45), rgba(242, 198, 43, 0.22));
+
+    &--left {
+      left: 0;
+    }
+
+    &--right {
+      right: 0;
+    }
+  }
+
+  // Suspended rectangular canvas with thin physical edge
+  &__canvas {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: #141413;
+    cursor: pointer;
+    box-shadow:
+      0 26px 48px -12px rgba(0, 0, 0, 0.78),
+      0 0 22px rgba(242, 198, 43, 0.12),
+      4px 0 0 rgba(210, 198, 175, 0.45);
+    transition: transform 0.45s $br-ease, box-shadow 0.45s $br-ease;
+
+    &:focus-visible {
+      outline: 2px solid $br-gold;
+      outline-offset: 4px;
+    }
+  }
+
+  &__surface {
+    display: block;
+    width: 100%;
+    padding: 6px;
+    background: #fcfaf5;
+    border: 1px solid rgba(242, 198, 43, 0.35);
+
+    img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      object-fit: contain;
+      background: #ffffff;
+      display: block;
+    }
+  }
+
+  // Dark museum plaque below each artwork
+  &__plaque {
+    width: 100%;
+    margin-top: 0.9rem;
+    padding: 0.75rem 0.85rem;
+    background: rgba(16, 16, 15, 0.78);
+    border: 1px solid rgba(242, 198, 43, 0.24);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.35s ease, border-color 0.35s ease, transform 0.35s $br-ease;
+  }
+
+  &__plaque-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.25rem;
+  }
+
+  &__num {
+    font-family: $br-font-sans;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: $br-gold;
+  }
+
+  &__medium {
+    display: none;
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: $br-ivory;
+    margin-bottom: 0.3rem;
+    line-height: 1.25;
+  }
+
+  &__desc {
+    font-family: $br-font-sans;
+    font-size: 0.72rem;
+    line-height: 1.48;
+    color: $br-grey;
+  }
+
+  &:hover {
+    .br-museum-piece__canvas {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow:
+        0 34px 62px -12px rgba(0, 0, 0, 0.88),
+        0 0 32px rgba(242, 198, 43, 0.28),
+        5px 0 0 rgba(242, 198, 43, 0.55);
+    }
+
+    .br-museum-piece__beam {
+      opacity: 1;
+    }
+
+    .br-museum-piece__plaque {
+      background: rgba(24, 22, 18, 0.95);
+      border-color: rgba(242, 198, 43, 0.65);
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.br-closeup-card.is-museum {
+  background: rgba(16, 16, 15, 0.76);
+  border-color: rgba(242, 198, 43, 0.24);
+  color: $br-ivory;
+
+  .br-closeup-card__img-wrap {
+    background: #141413;
+  }
+
+  .br-closeup-card__title {
+    color: $br-ivory;
+  }
+
+  .br-closeup-card__cap {
+    color: $br-grey;
+  }
+}
+
+// =============================================================================
+// HORIZONTAL DRAG CAROUSEL & CARDS
+// =============================================================================
+
+.br-drag-carousel {
+  &__track {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+    padding: 0.5rem 0.25rem 1rem;
+    scroll-snap-type: x proximity;
+    cursor: grab;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &.is-dragging {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 0.85rem;
+  }
+
+  &__arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(242, 198, 43, 0.38);
+    background: rgba(16, 16, 15, 0.7);
+    color: $br-ivory;
+    cursor: pointer;
+    transition: border-color 0.25s ease, opacity 0.25s ease;
+
+    &:hover:not(:disabled) {
+      border-color: $br-gold;
+      color: $br-gold;
+    }
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+
+  &__hint {
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: $br-grey;
+  }
+}
+
+.br-closeup-card {
+  flex: 0 0 270px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: rgba(16, 16, 15, 0.72);
+  border: 1px solid rgba(243, 235, 221, 0.14);
+  padding: 10px;
+  color: $br-ivory;
+  cursor: pointer;
+  transition: border-color 0.3s ease, transform 0.3s $br-ease;
+
+  &:hover {
+    border-color: $br-gold;
+    transform: translateY(-3px);
+  }
+
+  &__img-wrap {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #141413;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+  }
+
+  &__title {
+    margin-top: 0.65rem;
+    font-family: $br-font-serif;
+    font-size: 0.96rem;
+    color: $br-ivory;
+  }
+
+  &__cap {
+    margin-top: 0.2rem;
+    font-size: 0.74rem;
+    color: $br-grey;
+  }
+}
+
+// =============================================================================
+// 03 — FROM ART TO SURFACE: YELLOW THREAD ART INSTALLATION
+// =============================================================================
+
+.br-thread-section {
+  background: transparent;
+  padding-bottom: clamp(3.5rem, 6.5vw, 6rem);
+
+  &__header {
+    max-width: 720px;
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+  }
+}
+
+.br-thread-wall {
+  position: relative;
+  width: min(96vw, 1360px);
+  margin: 0 auto;
+  min-height: clamp(660px, 78vh, 840px);
+  padding: clamp(2.5rem, 4.5vw, 3.8rem) clamp(1.5rem, 4vw, 3.5rem);
+  overflow: hidden;
+  perspective: 1200px;
+
+  // Dark espresso textured gallery wall fading seamlessly at edges
+  &__ambient {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 22% 18%, rgba(44, 33, 23, 0.78), transparent 52%),
+      radial-gradient(ellipse at 78% 22%, rgba(39, 30, 21, 0.72), transparent 54%),
+      radial-gradient(ellipse at 50% 56%, rgba(28, 22, 17, 0.68) 0%, rgba(19, 15, 11, 0.34) 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  }
+
+  // Warm directional museum spotlights from above
+  &__spotlights {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 26% 42% at 24% 8%, rgba(235, 186, 102, 0.14), transparent 72%),
+      radial-gradient(ellipse 24% 38% at 51% 4%, rgba(235, 186, 102, 0.11), transparent 72%),
+      radial-gradient(ellipse 28% 42% at 80% 10%, rgba(235, 186, 102, 0.13), transparent 72%);
+    mix-blend-mode: screen;
+  }
+}
+
+.br-thread-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  &--back {
+    z-index: 1;
+  }
+
+  &--pins {
+    z-index: 4;
+  }
+}
+
+.br-thread-line {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.76;
+  transition: stroke 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
+
+  &.is-antique {
+    stroke: #d4a138;
+  }
+
+  &.is-mustard {
+    stroke: #c38e2b;
+  }
+
+  &.is-warm {
+    stroke: #e6bd5a;
+  }
+
+  &.is-loose {
+    stroke-width: 1.05;
+    opacity: 0.7;
+  }
+
+  &.is-highlighted {
+    stroke: #f3cc6d;
+    stroke-width: 1.7;
+    opacity: 1;
+  }
+}
+
+.br-thread-knot {
+  fill: none;
+  stroke: #d4a138;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.br-thread-pin {
+  transition: transform 0.25s ease;
+
+  &.is-highlighted {
+    filter: drop-shadow(0 0 4px rgba(243, 204, 109, 0.55));
+  }
+}
+
+.br-thread-frames {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: clamp(590px, 70vh, 750px);
+}
+
+.br-thread-frame {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transform: translate3d(0, var(--br-parallax-y, 0px), 0) rotate(var(--br-frame-tilt, 0deg));
+  transition: transform 0.42s $br-ease, box-shadow 0.42s $br-ease;
+  transform-style: preserve-3d;
+
+  &:focus-visible {
+    outline: 2px solid #f3cc6d;
+    outline-offset: 5px;
+  }
+
+  // Handmade ivory paper mount
+  &__mat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: clamp(7px, 0.8vw, 11px);
+    background:
+      linear-gradient(145deg, #f7f3ea 0%, #ede6d6 100%);
+    border: 1px solid rgba(212, 161, 56, 0.34);
+    box-shadow:
+      0 24px 44px rgba(0, 0, 0, 0.76),
+      0 7px 16px rgba(0, 0, 0, 0.52),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.65),
+      2px 3px 0 rgba(215, 203, 182, 0.28);
+    transition: box-shadow 0.42s $br-ease, border-color 0.3s ease;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #ffffff;
+      display: block;
+    }
+  }
+
+  &__label {
+    position: absolute;
+    left: 50%;
+    bottom: -28px;
+    transform: translateX(-50%) translateY(4px);
+    white-space: nowrap;
+    padding: 0.24rem 0.7rem;
+    background: rgba(16, 13, 10, 0.92);
+    border: 1px solid rgba(212, 161, 56, 0.48);
+    color: $br-ivory;
+    font-family: $br-font-sans;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  &:hover,
+  &.is-active {
+    z-index: 6;
+    transform: translate3d(0, calc(var(--br-parallax-y, 0px) - 7px), 0) rotate(0deg) scale(1.028);
+
+    .br-thread-frame__mat {
+      border-color: #f3cc6d;
+      box-shadow:
+        0 32px 60px rgba(0, 0, 0, 0.86),
+        0 12px 24px rgba(0, 0, 0, 0.56),
+        0 0 20px rgba(243, 204, 109, 0.18);
+    }
+
+    .br-thread-frame__label {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+
+  // Asymmetrical 6-artwork editorial placement (Desktop)
+  &.slot-upper-left {
+    left: 6%;
+    top: 5%;
+    width: clamp(185px, 18vw, 250px);
+  }
+
+  &.slot-upper-centre {
+    left: 40%;
+    top: 1%;
+    width: clamp(172px, 16.5vw, 225px);
+  }
+
+  &.slot-upper-right {
+    right: 5%;
+    top: 7%;
+    width: clamp(195px, 19vw, 265px);
+  }
+
+  &.slot-lower-left {
+    left: 16%;
+    bottom: 2%;
+    width: clamp(170px, 16.5vw, 225px);
+  }
+
+  &.slot-lower-centre {
+    left: 45%;
+    bottom: 1%;
+    width: clamp(145px, 14vw, 195px);
+  }
+
+  &.slot-lower-right {
+    right: 12%;
+    bottom: 5%;
+    width: clamp(170px, 16.5vw, 230px);
+  }
+}
+
+// =============================================================================
+// 04 — SUNFLOWER COLLECTION (WARM LIGHTER ACCENTED SECTION)
+// =============================================================================
+
+.br-sunflowers {
+  background: transparent;
+
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.75rem);
+    align-items: center;
+    margin-bottom: 3rem;
+  }
+
+  &__hero-card {
+    padding: 14px;
+    background: $br-paper;
+    border: 1px solid rgba(200, 155, 36, 0.45);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+
+    img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+  }
+
+  &__badge {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: $br-gold;
+  }
+
+  &__name {
+    margin-top: 0.45rem;
+    font-family: $br-font-serif;
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+    font-weight: 400;
+    color: $br-ivory;
+  }
+
+  &__copy {
+    margin-top: 0.85rem;
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1.7;
+    color: $br-ivory;
+    opacity: 0.9;
+  }
+
+  &__repeat-preview {
+    margin-top: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 10px;
+    width: 100%;
+    background: rgba(16, 16, 15, 0.72);
+    border: 1px solid rgba(242, 198, 43, 0.32);
+    color: $br-ivory;
+    text-align: left;
+    cursor: pointer;
+
+    img {
+      width: 92px;
+      height: 92px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      border-color: $br-gold;
+    }
+  }
+
+  &__repeat-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    span {
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: $br-mustard;
+    }
+
+    strong {
+      font-family: $br-font-serif;
+      font-weight: 400;
+      font-size: 1.02rem;
+    }
+  }
+}
+
+// =============================================================================
+// 05 — THE ARTWORK IN CONTEXT (POLAROID SPREAD)
+// =============================================================================
+
+.br-polaroid-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.br-polaroid {
+  background: $br-paper;
+  color: #1c1b19;
+  border: 1px solid rgba(200, 155, 36, 0.35);
+  padding: 12px 12px 18px;
+  text-align: left;
+  cursor: pointer;
+  transform: rotate(var(--br-tilt, 0deg));
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+  transition: transform 0.35s $br-ease, box-shadow 0.35s $br-ease;
+
+  &:hover {
+    transform: rotate(0deg) translateY(-6px);
+    box-shadow: 0 28px 56px rgba(0, 0, 0, 0.6), 0 0 22px rgba(242, 198, 43, 0.16);
+  }
+
+  &__frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #fff;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-top: 0.85rem;
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #161513;
+  }
+
+  &__cap {
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: 0.94rem;
+    color: #4b473f;
+  }
+}
+
+// =============================================================================
+// FOOTER / CLOSING SECTION
+// =============================================================================
+
+.br-footer {
+  padding: clamp(4.5rem, 9vw, 7.5rem) 0 clamp(3.5rem, 6vw, 5rem);
+  text-align: center;
+
+  &__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__art-btn {
+    width: clamp(180px, 24vw, 250px);
+    padding: 12px;
+    background: #fff;
+    border: 1px solid rgba(242, 198, 43, 0.45);
+    cursor: pointer;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    transition: transform 0.35s $br-ease;
+
+    img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    &:hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  &__heading {
+    margin-top: 2.25rem;
+    font-family: $br-font-serif;
+    font-weight: 400;
+    font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+    letter-spacing: 0.1em;
+    color: $br-ivory;
+  }
+
+  &__divider {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, $br-gold, transparent);
+    margin: 1.4rem auto;
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.22em;
+    color: $br-ivory;
+  }
+
+  &__credit {
+    margin-top: 0.4rem;
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: 1.08rem;
+    color: $br-grey;
+  }
+
+  &__back {
+    margin-top: 2rem;
+    background: rgba(16, 16, 15, 0.7);
+    border: 1px solid rgba(243, 235, 221, 0.25);
+    color: $br-ivory;
+    padding: 0.6rem 1.35rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.25s ease, color 0.25s ease;
+
+    &:hover {
+      border-color: $br-gold;
+      color: $br-gold;
+    }
+  }
+}
+
+// =============================================================================
+// LIGHTBOX
+// =============================================================================
+
+.br-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(8, 8, 8, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 3vw, 2.5rem);
+
+  &__frame {
+    position: relative;
+    width: 100%;
+    max-width: 1080px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__close {
+    position: fixed;
+    top: clamp(1rem, 2.5vw, 1.75rem);
+    right: clamp(1rem, 3vw, 2rem);
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid rgba(242, 198, 43, 0.45);
+    background: rgba(16, 16, 15, 0.85);
+    color: $br-ivory;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $br-gold;
+      color: $br-gold;
+    }
+  }
+
+  &__stage {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.65rem, 2vw, 1.75rem);
+  }
+
+  &__nav {
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
+    border: 1px solid rgba(242, 198, 43, 0.4);
+    background: rgba(16, 16, 15, 0.85);
+    color: $br-ivory;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $br-gold;
+      color: $br-gold;
+    }
+  }
+
+  &__figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    max-width: min(84vw, 960px);
+
+    &.has-story {
+      flex-direction: row;
+      align-items: center;
+      gap: clamp(1.5rem, 3vw, 2.75rem);
+      background: rgba(16, 16, 15, 0.88);
+      border: 1px solid rgba(242, 198, 43, 0.28);
+      padding: clamp(1.1rem, 2.5vw, 1.85rem);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.82);
+
+      .br-lightbox__media {
+        flex: 1 1 56%;
+        display: flex;
+        justify-content: center;
+      }
+
+      .br-lightbox__image {
+        max-height: 70vh;
+      }
+
+      .br-lightbox__caption {
+        flex: 1 1 44%;
+        margin-top: 0;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+
+      .br-lightbox__title {
+        font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+      }
+
+      .br-lightbox__subtitle {
+        font-size: clamp(1.02rem, 1.35vw, 1.18rem);
+        line-height: 1.7;
+        color: $br-ivory;
+        opacity: 0.92;
+      }
+    }
+  }
+
+  &__media {
+    max-width: 100%;
+  }
+
+  &__image {
+    max-width: 100%;
+    max-height: 74vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: #141413;
+    border: 1px solid rgba(242, 198, 43, 0.35);
+    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.75);
+  }
+
+  &__caption {
+    width: 100%;
+    margin-top: 1rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: left;
+  }
+
+  &__eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: $br-gold;
+    margin-bottom: 0.4rem;
+  }
+
+  &__title {
+    font-family: $br-font-serif;
+    font-size: 1.12rem;
+    font-weight: 400;
+    color: $br-ivory;
+  }
+
+  &__subtitle {
+    margin-top: 0.25rem;
+    font-family: $br-font-display;
+    font-style: italic;
+    font-size: 0.98rem;
+    color: $br-grey;
+  }
+
+  &__counter {
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    color: $br-gold;
+    white-space: nowrap;
+  }
+}
+
+// =============================================================================
+// RESPONSIVE & REDUCED MOTION
+// =============================================================================
+
+@media (max-width: 1024px) {
+  .br-spiral-layout {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .br-spiral-side--left,
+  .br-spiral-side--right {
+    text-align: center;
+    align-items: center;
+  }
+
+  .br-spiral-section__stage {
+    height: 680px;
+  }
+
+  .br-story__spread,
+  .br-patterns__editorial,
+  .br-sunflowers__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .br-museum__gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .br-museum__slot {
+    &.wing-l1,
+    &.wing-l2,
+    &.wing-l3,
+    &.wing-r3,
+    &.wing-r2,
+    &.wing-r1 {
+      transform: none;
+      margin-top: 0;
+    }
+  }
+
+  .br-polaroid-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .br-thread-wall {
+    min-height: 760px;
+    padding: 2rem 1rem;
+  }
+
+  .br-thread-frames {
+    height: 700px;
+  }
+
+  .br-thread-frame {
+    &.slot-upper-left {
+      left: 4%;
+      top: 2%;
+      width: 44%;
+    }
+
+    &.slot-upper-centre {
+      left: auto;
+      right: 4%;
+      top: 6%;
+      width: 42%;
+    }
+
+    &.slot-upper-right {
+      left: 5%;
+      right: auto;
+      top: 34%;
+      width: 44%;
+    }
+
+    &.slot-lower-left {
+      left: auto;
+      right: 5%;
+      top: 40%;
+      bottom: auto;
+      width: 41%;
+    }
+
+    &.slot-lower-centre {
+      left: 6%;
+      bottom: 4%;
+      width: 39%;
+    }
+
+    &.slot-lower-right {
+      right: 5%;
+      bottom: 6%;
+      width: 44%;
+    }
+  }
+
+  .br-lightbox__figure.has-story {
+    flex-direction: column;
+    max-height: 86vh;
+    overflow-y: auto;
+
+    .br-lightbox__image {
+      max-height: 46vh;
+    }
+  }
+
+  .br-museum__gallery {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
+
+  .br-nav {
+    padding: 4.1rem 1.15rem 0.75rem;
+  }
+
+  .br-story__card--float-a,
+  .br-story__card--float-b,
+  .br-story__card--float-c {
+    display: none;
+  }
+
+  .br-story__strip,
+  .br-polaroid-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .br-spiral-canvas-host {
+    height: 390px;
+  }
+
+  .beyond-red-shell {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .br-nav,
+  .br-lightbox {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beyond-red-shell,
+  .br-section,
+  .br-polaroid,
+  .br-museum-piece,
+  .br-museum-piece__canvas,
+  .br-hero__wordmark-wrap {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .br-section {
+    opacity: 1;
+    transform: none;
+  }
+
+  .beyond-red-scroll {
+    scroll-behavior: auto;
+  }
+}

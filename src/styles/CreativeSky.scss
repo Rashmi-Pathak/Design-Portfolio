@@ -1,0 +1,799 @@
+// =============================================================================
+// SURABHI'S CREATIVE SKY - STYLES & INTERACTION DESIGN
+// =============================================================================
+
+.creative-sky-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font-family: 'Cormorant Garamond', serif;
+  color: #3e2229;
+  user-select: none;
+  z-index: 1000;
+  overflow: hidden;
+}
+
+// -----------------------------------------------------------------------------
+// TOP NAVIGATION BAR
+// -----------------------------------------------------------------------------
+.creative-sky-topbar {
+  position: fixed;
+  top: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  background: rgba(255, 251, 247, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 10px 30px rgba(80, 40, 50, 0.12), 0 2px 8px rgba(212, 175, 55, 0.2);
+  border-radius: 9999px;
+  pointer-events: auto;
+  z-index: 9999;
+  opacity: 1 !important;
+  visibility: visible !important;
+  max-width: 95vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(-24px);
+  }
+
+  &.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.sky-nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9999px;
+  background: #3e2229;
+  color: #fffaf5;
+  font-family: 'Playfair Display', serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background: #5c2a38;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(62, 34, 41, 0.25);
+  }
+}
+
+.sky-nav-pills-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sky-dock-arrow {
+  font-weight: 600 !important;
+  background: rgba(255, 245, 248, 0.85) !important;
+  border-color: rgba(199, 124, 142, 0.4) !important;
+  color: #842b47 !important;
+
+  &.next-highlight {
+    background: linear-gradient(135deg, #e8927c 0%, #c77c8e 100%) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 3px 10px rgba(199, 124, 142, 0.3);
+  }
+}
+
+.sky-nav-pill {
+  padding: 0.4rem 0.8rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.65);
+  color: #4a2832;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(199, 124, 142, 0.25);
+  cursor: pointer;
+  transition: all 0.22s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background: #fff;
+    border-color: #c77c8e;
+    color: #842b47;
+    transform: translateY(-1px);
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #e8927c 0%, #c77c8e 100%);
+    color: #ffffff;
+    border-color: transparent;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(199, 124, 142, 0.35);
+  }
+}
+
+.sky-skip-btn, .sky-replay-btn {
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(250, 246, 240, 0.95);
+  color: #842b47;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  cursor: pointer;
+  transition: all 0.22s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background: #842b47;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(132, 43, 71, 0.25);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// TYPEWRITER INTRO FLOATING DIRECTLY ON SKY (NO WHITE BOX)
+// Left-aligned in front, allowing Surabhi to stand gracefully on the right
+// -----------------------------------------------------------------------------
+.sky-typewriter-screen {
+  position: fixed;
+  top: 50%;
+  left: 6vw;
+  transform: translateY(-50%);
+  width: 460px;
+  max-width: 45vw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.85rem;
+  z-index: 8000;
+  pointer-events: auto;
+  transition: opacity 0.4s ease;
+}
+
+.sky-typewriter-content {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.85rem;
+  position: relative;
+  background: transparent;
+}
+
+.sky-pencil-writing-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  background: rgba(255, 252, 248, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 4px 15px rgba(62, 34, 41, 0.08);
+  border-radius: 9999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #842b47;
+}
+
+.sky-typewriter-heading {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2rem, 3.4vw, 3.2rem);
+  font-weight: 700;
+  color: #3e2229;
+  line-height: 1.15;
+  margin: 0;
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.95), 0 1px 4px rgba(62, 34, 41, 0.15);
+}
+
+.sky-typewriter-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(0.85rem, 1.35vw, 1.05rem);
+  font-weight: 600;
+  color: #842b47;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+  line-height: 1.4;
+  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.9);
+}
+
+.sky-typewriter-quote {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #4a2832;
+  max-width: 450px;
+  margin: 0;
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.95);
+}
+
+.sky-pencil-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  font-weight: 300;
+  color: #e8927c;
+  animation: blinkCursor 0.8s infinite;
+}
+
+@keyframes blinkCursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.sky-typewriter-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+
+.sky-explore-cta {
+  background: linear-gradient(135deg, #842b47 0%, #c77c8e 100%);
+  color: #ffffff;
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 1.8rem;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(132, 43, 71, 0.35);
+  pointer-events: auto;
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(132, 43, 71, 0.45);
+    background: linear-gradient(135deg, #6b2038 0%, #ad6274 100%);
+  }
+}
+
+.sky-scroll-note {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  color: #633f4a;
+  font-style: italic;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.85);
+}
+
+.sky-skip-intro-btn {
+  position: absolute;
+  top: -2.5rem;
+  right: 0;
+  background: rgba(255, 252, 248, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 9999px;
+  padding: 0.35rem 0.9rem;
+  color: #842b47;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #842b47;
+    color: #fff;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// BOTTOM FLIGHT MILESTONE DOCK
+// -----------------------------------------------------------------------------
+.sky-flight-dock {
+  display: none !important;
+}
+
+.sky-dock-btn {
+  background: rgba(255, 252, 248, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 9999px;
+  padding: 0.45rem 1.1rem;
+  color: #633f4a;
+  font-family: 'Playfair Display', serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 15px rgba(62, 34, 41, 0.1);
+  white-space: nowrap;
+
+  &:hover {
+    background: #842b47;
+    color: #ffffff;
+    border-color: #842b47;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(132, 43, 71, 0.25);
+  }
+
+  &.next {
+    background: linear-gradient(135deg, #842b47 0%, #c77c8e 100%);
+    color: #ffffff;
+    border-color: transparent;
+
+    &:hover {
+      background: linear-gradient(135deg, #6b2038 0%, #ad6274 100%);
+      box-shadow: 0 6px 20px rgba(132, 43, 71, 0.35);
+    }
+  }
+}
+
+.sky-dock-info {
+  background: rgba(255, 252, 248, 0.75);
+  backdrop-filter: blur(10px);
+  border-radius: 9999px;
+  padding: 0.45rem 1rem;
+  font-size: 0.82rem;
+  color: #633f4a;
+  font-family: 'Inter', sans-serif;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  box-shadow: 0 4px 12px rgba(62, 34, 41, 0.05);
+  white-space: nowrap;
+}
+
+// -----------------------------------------------------------------------------
+// STAGE 5 HERO HEADER
+// -----------------------------------------------------------------------------
+.creative-sky-hero {
+  position: absolute;
+  top: 5.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: auto;
+  z-index: 105;
+  animation: heroSlideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 90vw;
+}
+
+@keyframes heroSlideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -15px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.sky-hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #3e2229;
+  text-transform: uppercase;
+  margin: 0;
+  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.9);
+}
+
+.sky-hero-tagline {
+  font-family: 'Caveat', cursive;
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  color: #842b47;
+  margin-top: 0.2rem;
+  letter-spacing: 0.02em;
+}
+
+// -----------------------------------------------------------------------------
+// INTERACTIVE CLOUD MODAL CARDS
+// -----------------------------------------------------------------------------
+.creative-sky-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(35, 18, 24, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 200;
+  padding: 1.5rem;
+  animation: backdropFade 0.3s ease-out;
+}
+
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.creative-sky-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 88vh;
+  background: #fffdfa;
+  border-radius: 28px;
+  border: 1.5px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 25px 70px rgba(45, 20, 28, 0.3), 0 6px 18px rgba(212, 175, 55, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: modalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.sky-modal-header {
+  padding: 1.6rem 2.2rem 1.2rem;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #fff9f4 0%, #fffdfa 100%);
+  position: relative;
+
+  &.theme-peach { border-top: 5px solid #e8927c; }
+  &.theme-lavender { border-top: 5px solid #a390bc; }
+  &.theme-sage { border-top: 5px solid #7a9a7b; }
+  &.theme-rose { border-top: 5px solid #c77c8e; }
+  &.theme-blue { border-top: 5px solid #7ca9c7; }
+}
+
+.sky-modal-badge {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border-radius: 9999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  margin-bottom: 0.4rem;
+
+  &.theme-peach { background: #e8927c; }
+  &.theme-lavender { background: #a390bc; }
+  &.theme-sage { background: #7a9a7b; }
+  &.theme-rose { background: #c77c8e; }
+  &.theme-blue { background: #7ca9c7; }
+}
+
+.sky-modal-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  color: #3e2229;
+  margin: 0;
+}
+
+.sky-modal-subtitle {
+  font-family: 'Caveat', cursive;
+  font-size: 1.25rem;
+  color: #842b47;
+  margin-top: 0.2rem;
+}
+
+.sky-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: #fff;
+  color: #5c2a38;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #3e2229;
+    color: #fff;
+    transform: rotate(90deg);
+  }
+}
+
+.sky-modal-body {
+  padding: 1.8rem 2.2rem;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: #d4af37 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #e0cca0;
+    border-radius: 3px;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// CONTENT DETAILS INSIDE MODALS
+// -----------------------------------------------------------------------------
+// Timeline for 6 Experience Roles
+.sky-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 15px;
+    width: 2px;
+    background: linear-gradient(180deg, #e8927c, #a390bc, #7a9a7b, #c77c8e);
+  }
+}
+
+.sky-timeline-item {
+  position: relative;
+  padding-left: 2.8rem;
+
+  .timeline-dot {
+    position: absolute;
+    left: 7px;
+    top: 5px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #842b47;
+    box-shadow: 0 0 0 3px rgba(132, 43, 71, 0.15);
+  }
+
+  .timeline-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .role-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #3e2229;
+    margin: 0;
+  }
+
+  .role-company {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #842b47;
+  }
+
+  .role-date {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    color: #7d656c;
+    background: rgba(212, 175, 55, 0.15);
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+  }
+
+  .role-desc {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: #4a2832;
+    margin: 0.4rem 0 0;
+  }
+}
+
+// Education Cards
+.sky-education-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.sky-edu-card {
+  padding: 1.4rem 1.6rem;
+  background: #fbf8f3;
+  border-radius: 18px;
+  border: 1px solid rgba(122, 154, 123, 0.35);
+  position: relative;
+
+  .edu-degree {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #2e4430;
+    margin: 0;
+  }
+
+  .edu-school {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #557757;
+    margin: 0.25rem 0;
+  }
+
+  .edu-date {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    color: #7d656c;
+  }
+}
+
+// Skills Grid
+.sky-skills-group {
+  margin-bottom: 1.8rem;
+
+  h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #3e2229;
+    margin: 0 0 0.75rem;
+    border-bottom: 1px dashed rgba(212, 175, 55, 0.4);
+    padding-bottom: 0.4rem;
+  }
+
+  .skills-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .skill-pill {
+    padding: 0.4rem 0.9rem;
+    border-radius: 9999px;
+    background: #fff;
+    border: 1px solid rgba(199, 124, 142, 0.3);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #4a2832;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: #c77c8e;
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(199, 124, 142, 0.25);
+    }
+
+    &.textile {
+      border-color: rgba(122, 154, 123, 0.4);
+      &:hover {
+        background: #7a9a7b;
+      }
+    }
+  }
+}
+
+// Contact / Toolbox
+.sky-toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 2rem;
+}
+
+.sky-tool-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 169, 199, 0.3);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2c4c64;
+}
+
+.sky-contact-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.sky-contact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.4rem;
+  background: #fff;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 14px;
+  text-decoration: none;
+  color: #3e2229;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: all 0.25s ease;
+
+  span.label {
+    color: #842b47;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  &:hover {
+    background: #fff9f4;
+    border-color: #c74c6e;
+    transform: translateX(4px);
+    box-shadow: 0 4px 14px rgba(80, 40, 50, 0.08);
+  }
+}
+
+@media (max-width: 768px) {
+  .creative-sky-topbar {
+    top: 3.85rem;
+    max-width: calc(100vw - 1.5rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.35rem 0.65rem;
+    gap: 0.4rem;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  .sky-handwriting-card {
+    padding: 1.5rem 1.2rem;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .creative-sky-modal {
+    max-height: 94vh;
+  }
+  .sky-modal-header {
+    padding: 1.2rem 1.4rem 0.9rem;
+  }
+  .sky-modal-body {
+    padding: 1.2rem 1.4rem;
+  }
+}

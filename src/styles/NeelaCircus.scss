@@ -1,0 +1,1795 @@
+// =============================================================================
+// NEELA CIRCUS — Editorial Textile Collection & Visual Archive Styles
+// Palette anchored to the Neela Circus illustrated canvas + dark grey ink:
+//   Warm parchment:     #F3EBDD
+//   Soft cream:         #F8F3E9
+//   Dark charcoal-grey: #1F2329 / #2C3138 / #3A4049 (crisp high-contrast ink)
+//   Dusty blue:         #8B9DBB
+//   Muted indigo:       #536C98
+//   Deep navy border:   #1B315B
+//   Muted antique gold: #B99762
+//   Soft taupe:         #C9B9A2
+// =============================================================================
+
+$nc-parchment: #FFFFFF;
+$nc-cream: #FAFAFA;
+$nc-polaroid-paper: #FFFFFF;
+$nc-dusty-blue: #8B9DBB;
+$nc-indigo: #536C98;
+$nc-navy-border: #1B315B;
+$nc-pale-gray-blue: #B8C5D6;
+$nc-gold: #B99762;
+$nc-taupe: #C9B9A2;
+
+$nc-text-strong: #1F2329;
+$nc-text-dark: #2C3138;
+$nc-text-muted: #3A4049;
+$nc-text-halo: 0 1px 10px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 0.85);
+
+$nc-font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+$nc-font-display: 'Cormorant Garamond', Georgia, serif;
+$nc-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+$nc-font-note: 'Caveat', 'Cormorant Garamond', cursive, serif;
+
+$nc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+// =============================================================================
+// 1. SHELL, CONTINUOUS BACKGROUND & DOCUMENT FLOW
+// =============================================================================
+
+.neela-circus-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 90; // Below NavigationUI corner controls (z-index: 100), above WebGL canvas
+  background-color: $nc-parchment;
+  color: $nc-text-dark;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.65s $nc-ease, transform 0.65s $nc-ease;
+  pointer-events: auto;
+
+  &.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  &.is-exiting {
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+}
+
+.nc-continuous-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: $nc-parchment;
+  overflow: hidden;
+
+  &__art {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+  }
+
+  // Subtle readability wash keeps the baby-blue & white stripes crisp while supporting dark-grey ink
+  &__veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+  }
+}
+
+.neela-circus-scroll {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(44, 49, 56, 0.32) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(44, 49, 56, 0.3);
+    border-radius: 9999px;
+  }
+}
+
+.nc-main {
+  position: relative;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 clamp(1.1rem, 2.4vw, 2.25rem);
+}
+
+// =============================================================================
+// 2. FLOATING EDITORIAL NAVIGATION
+// =============================================================================
+
+.nc-nav {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  width: 100%;
+  padding: 0.95rem clamp(13.5rem, 15.2vw, 15rem) 0.85rem clamp(5.75rem, 6.5vw, 6.75rem);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 0.4s ease, backdrop-filter 0.4s ease, border-color 0.4s ease;
+  border-bottom: 1px solid rgba(27, 49, 91, 0.08);
+
+  &.is-scrolled {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom-color: rgba(27, 49, 91, 0.16);
+  }
+
+  &__inner {
+    max-width: 1680px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  &__brand-group {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  &__hallway {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-family: $nc-font-sans;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    padding: 0.28rem 0.45rem 0.28rem 0.2rem;
+    border-radius: 4px;
+    transition: color 0.25s ease, transform 0.25s ease;
+
+    &:hover {
+      color: $nc-text-strong;
+      transform: translateX(-2px);
+    }
+
+    &:focus-visible {
+      outline: 1.5px solid $nc-text-dark;
+      outline-offset: 2px;
+    }
+  }
+
+  &__home-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  &__divider {
+    width: 1px;
+    height: 16px;
+    background: rgba(44, 49, 56, 0.34);
+  }
+
+  &__title-btn {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    text-align: left;
+
+    &:focus-visible {
+      outline: 1.5px solid $nc-text-dark;
+      outline-offset: 3px;
+    }
+  }
+
+  &__brand {
+    font-family: $nc-font-serif;
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+  }
+
+  &__sub {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.92rem;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.85rem, 1.8vw, 1.65rem);
+    flex-wrap: wrap;
+  }
+
+  &__link {
+    position: relative;
+    font-family: $nc-font-sans;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    padding: 0.3rem 0;
+    transition: color 0.25s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1.5px;
+      background-color: $nc-text-strong;
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.32s $nc-ease;
+    }
+
+    &:hover {
+      color: $nc-text-strong;
+    }
+
+    &.is-active {
+      color: $nc-text-strong;
+
+      &::after {
+        transform: scaleX(1);
+      }
+    }
+
+    &:focus-visible {
+      outline: 1.5px solid $nc-text-dark;
+      outline-offset: 3px;
+    }
+  }
+}
+
+// =============================================================================
+// 3. SHARED TYPOGRAPHY, POLAROIDS & SECTION RHYTHM
+// =============================================================================
+
+.nc-section {
+  padding: clamp(3.25rem, 6.2vw, 5.5rem) 0;
+  position: relative;
+
+  &__header {
+    max-width: 820px;
+    margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+
+    &--centered {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: clamp(1.4rem, 2.3vw, 1.95rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+    line-height: 1.25;
+    margin-bottom: 0.45rem;
+  }
+
+  &__subtitle {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.1rem, 1.55vw, 1.32rem);
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    line-height: 1.45;
+  }
+}
+
+.nc-eyebrow {
+  font-family: $nc-font-sans;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: $nc-text-muted;
+  text-shadow: $nc-text-halo;
+  margin-bottom: 0.55rem;
+}
+
+.nc-text-action {
+  font-family: $nc-font-sans;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: $nc-text-strong;
+  text-shadow: $nc-text-halo;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(31, 35, 41, 0.45);
+  transition: border-color 0.25s ease, transform 0.25s ease, color 0.25s ease;
+
+  &:hover {
+    color: $nc-text-muted;
+    border-bottom-color: $nc-text-strong;
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 1.5px solid $nc-text-dark;
+    outline-offset: 4px;
+  }
+}
+
+.nc-polaroid {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  background: $nc-polaroid-paper;
+  border: 1px solid rgba(201, 185, 162, 0.78);
+  padding: 10px 10px 18px 10px;
+  box-shadow: 0 12px 28px -12px rgba(27, 49, 91, 0.18), 0 3px 8px -2px rgba(27, 49, 91, 0.08);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.55s $nc-ease, box-shadow 0.55s $nc-ease, border-color 0.35s ease;
+  cursor: pointer;
+
+  &:hover {
+    transform: rotate(0deg) translateY(-6px);
+    box-shadow: 0 20px 36px -12px rgba(27, 49, 91, 0.25), 0 6px 14px -4px rgba(27, 49, 91, 0.12);
+    border-color: rgba(27, 49, 91, 0.7);
+    z-index: 6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $nc-navy-border;
+    outline-offset: 4px;
+  }
+
+  &__frame {
+    display: block;
+    overflow: hidden;
+    background: #F5EFE3;
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+
+  &__caption {
+    margin-top: 0.7rem;
+    font-family: $nc-font-note;
+    font-size: 1.08rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: $nc-text-dark;
+    padding: 0 0.2rem;
+  }
+}
+
+// =============================================================================
+// 4. SECTION 1 — COLLECTION INTRODUCTION
+// =============================================================================
+
+.nc-intro {
+  padding-top: clamp(2.25rem, 5vw, 4rem);
+  padding-bottom: clamp(2.75rem, 4.5vw, 4rem);
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+  }
+
+  &__copy {
+    max-width: 640px;
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: clamp(2.1rem, 3.8vw, 3.2rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+    line-height: 1.12;
+    margin-bottom: 0.65rem;
+  }
+
+  &__lead {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.22rem, 1.85vw, 1.55rem);
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    line-height: 1.4;
+    margin-bottom: 1.1rem;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: $nc-font-sans;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    padding: 0.75rem 0;
+    border-top: 1px solid rgba(58, 64, 73, 0.35);
+    border-bottom: 1px solid rgba(58, 64, 73, 0.35);
+    margin-bottom: 1.25rem;
+
+    .nc-sep {
+      color: $nc-text-muted;
+      font-weight: 500;
+    }
+  }
+
+  &__note {
+    font-family: $nc-font-display;
+    font-weight: 500;
+    font-size: clamp(1.08rem, 1.38vw, 1.24rem);
+    line-height: 1.72;
+    color: $nc-text-strong;
+    max-width: 600px;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 1.05rem 1.35rem;
+    border-left: 2px solid rgba(44, 49, 56, 0.55);
+  }
+
+  &__polaroids {
+    position: relative;
+    min-height: 430px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__polaroid {
+    position: relative;
+    animation: ncGentleRise 0.8s $nc-ease both;
+
+    &--1 {
+      width: clamp(220px, 22vw, 295px);
+      z-index: 3;
+      margin-right: -34px;
+      margin-top: -18px;
+      animation-delay: 0.08s;
+
+      .nc-polaroid__frame {
+        aspect-ratio: 1 / 1;
+      }
+    }
+
+    &--2 {
+      width: clamp(200px, 19vw, 260px);
+      z-index: 2;
+      margin-top: 38px;
+      animation-delay: 0.2s;
+
+      .nc-polaroid__frame {
+        aspect-ratio: 3 / 4;
+      }
+    }
+
+    &--3 {
+      width: clamp(190px, 18vw, 245px);
+      z-index: 1;
+      margin-left: -38px;
+      margin-top: -54px;
+      animation-delay: 0.32s;
+
+      .nc-polaroid__frame {
+        aspect-ratio: 1 / 1;
+      }
+    }
+  }
+}
+
+@keyframes ncGentleRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(var(--tilt, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+}
+
+// =============================================================================
+// 5. SECTION 2 & 6 — FLEXCAROUSEL SHOWCASE STAGES
+// =============================================================================
+
+.nc-flex-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(440px, 60vh, 590px);
+  margin: 0 auto;
+
+  &--mockups {
+    height: clamp(450px, 61vh, 600px);
+  }
+}
+
+.nc-flex-carousel {
+  color: $nc-text-strong;
+
+  .flex-carousel__title {
+    font-family: $nc-font-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+    gap: 0.2rem;
+  }
+
+  .flex-carousel__subtitle {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1rem;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    opacity: 0.95;
+  }
+
+  .flex-carousel__count {
+    font-family: $nc-font-sans;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: $nc-text-muted;
+    text-shadow: $nc-text-halo;
+    opacity: 0.9;
+  }
+}
+
+.nc-flex-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+
+  &__hint {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1rem;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+  }
+}
+
+// =============================================================================
+// 6. REUSABLE HORIZONTAL DRAG CAROUSEL
+// =============================================================================
+
+.nc-drag-carousel {
+  position: relative;
+
+  &.is-dragging {
+    cursor: grabbing;
+
+    .nc-drag-carousel__track {
+      scroll-snap-type: none;
+      cursor: grabbing;
+    }
+
+    * {
+      user-select: none;
+    }
+  }
+
+  &__track {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.15rem, 2.2vw, 1.85rem);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-y: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    padding: 2rem 0.75rem 2.25rem;
+    scroll-snap-type: x proximity;
+    cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 1.5px solid rgba(44, 49, 56, 0.5);
+      outline-offset: 4px;
+    }
+
+    > * {
+      flex-shrink: 0;
+      scroll-snap-align: center;
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 0.25rem;
+  }
+
+  &__hint {
+    font-family: $nc-font-sans;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $nc-text-muted;
+    text-shadow: $nc-text-halo;
+  }
+
+  &__arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(44, 49, 56, 0.42);
+    color: $nc-text-strong;
+    background: rgba(255, 255, 255, 0.9);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    transition: background-color 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+
+    &:hover:not(:disabled) {
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    &:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 1.5px solid $nc-text-dark;
+      outline-offset: 2px;
+    }
+  }
+}
+
+// Progressive enhancement: subtle entrance scale on horizontal scroll
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes ncInlineReveal {
+      from {
+        opacity: 0.72;
+        scale: 0.95;
+      }
+      to {
+        opacity: 1;
+        scale: 1;
+      }
+    }
+
+    .nc-drag-carousel__track > * {
+      animation: ncInlineReveal linear both;
+      animation-timeline: view(inline);
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+// =============================================================================
+// 7. SECTION 3 — MOTIF EXPLORATION (SKETCHBOOK)
+// =============================================================================
+
+.nc-motifs {
+  &__stage {
+    position: relative;
+  }
+
+  &__thread {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 38%;
+    width: 100%;
+    height: 150px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  &__carousel {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.nc-motif-card {
+  position: relative;
+  padding: 9px 9px 14px 9px;
+
+  &--lg {
+    width: 248px;
+  }
+
+  &--md {
+    width: 222px;
+  }
+
+  &--sm {
+    width: 200px;
+  }
+
+  &.is-staggered {
+    margin-top: 22px;
+  }
+
+  .nc-polaroid__frame {
+    aspect-ratio: 1 / 1;
+  }
+
+  &__pin {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #E7CDA0, $nc-gold);
+    border: 1px solid rgba(31, 35, 41, 0.35);
+    box-shadow: 0 2px 4px rgba(31, 35, 41, 0.2);
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    margin-top: 0.65rem;
+    padding: 0 0.15rem;
+  }
+
+  &__name {
+    font-family: $nc-font-serif;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: $nc-text-strong;
+  }
+
+  &__note {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: $nc-text-dark;
+    line-height: 1.3;
+  }
+}
+
+// =============================================================================
+// 8. SECTION 4 — PATTERN GALLERY (ASYMMETRIC EDITORIAL SPREAD)
+// =============================================================================
+
+.nc-patterns {
+  &__spread {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2.25rem);
+    align-items: start;
+  }
+}
+
+.nc-pattern-item {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  cursor: pointer;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.55s $nc-ease;
+
+  &:hover {
+    transform: rotate(0deg) translateY(-6px);
+
+    .nc-pattern-item__paper {
+      box-shadow: 0 20px 38px -12px rgba(27, 49, 91, 0.22);
+      border-color: rgba(27, 49, 91, 0.68);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $nc-navy-border;
+    outline-offset: 4px;
+  }
+
+  &--sheet {
+    grid-column: 1 / 8;
+    grid-row: 1;
+
+    .nc-pattern-item__paper {
+      padding: 12px;
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  &:nth-child(2) {
+    grid-column: 8 / 13;
+    grid-row: 1;
+    margin-top: 1.5rem;
+  }
+
+  &:nth-child(3) {
+    grid-column: 1 / 5;
+    margin-top: -1rem;
+  }
+
+  &:nth-child(4) {
+    grid-column: 5 / 10;
+  }
+
+  &:nth-child(5) {
+    grid-column: 10 / 13;
+    margin-top: 2rem;
+  }
+
+  &:nth-child(6) {
+    grid-column: 2 / 6;
+  }
+
+  &:nth-child(7) {
+    grid-column: 6 / 10;
+    margin-top: -1.5rem;
+  }
+
+  &:nth-child(8) {
+    grid-column: 10 / 13;
+    margin-top: 1.25rem;
+  }
+
+  &--large .nc-pattern-item__paper,
+  &--small .nc-pattern-item__paper {
+    aspect-ratio: 1 / 1;
+    padding: 10px 10px 14px;
+  }
+
+  &__paper {
+    display: block;
+    width: 100%;
+    background: $nc-polaroid-paper;
+    border: 1px solid rgba(201, 185, 162, 0.72);
+    box-shadow: 0 12px 28px -12px rgba(27, 49, 91, 0.16);
+    overflow: hidden;
+    transition: box-shadow 0.45s ease, border-color 0.35s ease;
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__caption {
+    margin-top: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0 0.25rem;
+
+    strong {
+      font-family: $nc-font-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: $nc-text-strong;
+      text-shadow: $nc-text-halo;
+    }
+
+    span {
+      font-family: $nc-font-display;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 0.94rem;
+      color: $nc-text-dark;
+      text-shadow: $nc-text-halo;
+      line-height: 1.35;
+    }
+  }
+}
+
+// =============================================================================
+// 9. SECTION 5 — REPEAT & COLOUR STUDIES
+// =============================================================================
+
+.nc-subblock {
+  margin-top: 2.25rem;
+
+  & + .nc-subblock {
+    margin-top: clamp(3rem, 5vw, 4.25rem);
+  }
+
+  &__head {
+    max-width: 680px;
+    margin-bottom: 0.85rem;
+
+    &--centered {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+  }
+
+  &__title {
+    font-family: $nc-font-sans;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+    margin-bottom: 0.3rem;
+  }
+
+  &__desc {
+    font-family: $nc-font-display;
+    font-weight: 500;
+    font-size: 1.04rem;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    line-height: 1.45;
+  }
+}
+
+.nc-repeat-card {
+  padding: 9px 9px 14px;
+
+  &--tall {
+    width: 248px;
+  }
+
+  &--compact {
+    width: 215px;
+  }
+
+  .nc-polaroid__frame {
+    aspect-ratio: 1 / 1;
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    margin-top: 0.6rem;
+    padding: 0 0.15rem;
+  }
+
+  &__tag {
+    font-family: $nc-font-sans;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $nc-text-muted;
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: $nc-text-strong;
+  }
+}
+
+.nc-swatch-strip {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.45rem;
+  margin: 1.25rem 0 1.4rem;
+  padding: 0.95rem 1.2rem;
+  background: rgba(255, 255, 255, 0.9);
+  border-top: 1px solid rgba(58, 64, 73, 0.3);
+  border-bottom: 1px solid rgba(58, 64, 73, 0.3);
+}
+
+.nc-swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  &__dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    border: 1px solid rgba(31, 35, 41, 0.25);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  &__name {
+    font-family: $nc-font-sans;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: $nc-text-strong;
+  }
+
+  &__hex {
+    font-family: $nc-font-sans;
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: $nc-text-muted;
+  }
+}
+
+.nc-colourway-card {
+  width: 278px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: rgba(251, 247, 240, 0.9);
+  border: 1px solid rgba(201, 185, 162, 0.72);
+  padding: 9px 9px 14px;
+  box-shadow: 0 10px 24px -12px rgba(27, 49, 91, 0.16);
+  transition: transform 0.45s $nc-ease, box-shadow 0.45s ease;
+  cursor: pointer;
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 32px -12px rgba(27, 49, 91, 0.22);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $nc-navy-border;
+    outline-offset: 4px;
+  }
+
+  &__img-wrap {
+    display: block;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #F5EFE3;
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.7rem;
+    padding: 0 0.2rem;
+  }
+
+  &__chips {
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    margin-bottom: 0.15rem;
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: $nc-text-strong;
+  }
+
+  &__sub {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: $nc-text-dark;
+    line-height: 1.3;
+  }
+}
+
+.nc-mini-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(31, 35, 41, 0.25);
+}
+
+// =============================================================================
+// 10. SECTION 7 — BEHIND THE CIRCUS (3 HORIZONTAL ROTATING PRINT-MAKING VIDEOS)
+// =============================================================================
+
+.nc-video-stage {
+  position: relative;
+  padding: 0.75rem 0 0.5rem;
+  overflow: hidden;
+
+  &__track {
+    position: relative;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    height: clamp(390px, 34vw, 470px);
+    perspective: 1200px;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.1rem;
+  }
+}
+
+.nc-video-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(230px, 24vw, 310px);
+  background: #FFFFFF;
+  border: 1.5px solid rgba(27, 49, 91, 0.28);
+  border-radius: 3px;
+  padding: 10px 10px 15px;
+  box-shadow: 0 12px 28px rgba(31, 35, 41, 0.12);
+  cursor: pointer;
+  outline: none;
+  will-change: transform, opacity;
+  transition:
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.6s ease,
+    box-shadow 0.6s ease,
+    border-color 0.5s ease;
+
+  &.is-center {
+    z-index: 4;
+    opacity: 1;
+    border-color: #1b315b;
+    box-shadow: 0 22px 44px rgba(27, 49, 91, 0.18);
+    transform: translate(-50%, -50%) scale(1.04) rotate(0deg);
+  }
+
+  &.is-back {
+    z-index: 1;
+    opacity: 0.72;
+    transform: translate(-50%, -58%) scale(0.76) rotate(0deg);
+  }
+
+  &.is-left {
+    z-index: 2;
+    opacity: 0.88;
+    transform: translate(calc(-50% - clamp(220px, 24vw, 335px)), -47%) scale(0.88) rotate(-2.5deg);
+
+    &:hover {
+      opacity: 0.98;
+      transform: translate(calc(-50% - clamp(220px, 24vw, 335px)), -49%) scale(0.91) rotate(-1.5deg);
+    }
+  }
+
+  &.is-right {
+    z-index: 2;
+    opacity: 0.88;
+    transform: translate(calc(-50% + clamp(220px, 24vw, 335px)), -47%) scale(0.88) rotate(2.5deg);
+
+    &:hover {
+      opacity: 0.98;
+      transform: translate(calc(-50% + clamp(220px, 24vw, 335px)), -49%) scale(0.91) rotate(1.5deg);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1b315b;
+    outline-offset: 4px;
+  }
+
+  &__media {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #F7F8FA;
+    border-radius: 2px;
+  }
+
+  &__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    margin-top: 0.65rem;
+    padding: 0 0.15rem;
+  }
+
+  &__step {
+    font-family: $nc-font-sans;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: $nc-text-muted;
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $nc-text-strong;
+    line-height: 1.25;
+  }
+
+  &__desc {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.84rem;
+    color: $nc-text-dark;
+    line-height: 1.3;
+  }
+}
+
+// =============================================================================
+// 11. SECTION 8 — ENDING & MINIMAL FOOTER
+// =============================================================================
+
+.nc-ending {
+  text-align: center;
+  padding-bottom: clamp(3rem, 5vw, 4.5rem);
+
+  &__wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__polaroid {
+    width: clamp(240px, 28vw, 320px);
+    margin: 1.75rem 0 1.35rem;
+    text-align: center;
+
+    .nc-polaroid__frame {
+      aspect-ratio: 1 / 1;
+    }
+  }
+
+  &__line {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.1rem, 1.55vw, 1.3rem);
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+    line-height: 1.55;
+    max-width: 480px;
+  }
+}
+
+.nc-footer {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 clamp(1.1rem, 2.4vw, 2.25rem) 3.5rem;
+
+  &__rule {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(44, 49, 56, 0.35) 20%,
+      rgba(44, 49, 56, 0.35) 80%,
+      transparent 100%
+    );
+    margin-bottom: 1.75rem;
+  }
+
+  &__content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  &__brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: $nc-text-strong;
+    text-shadow: $nc-text-halo;
+  }
+
+  &__subtitle {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.95rem;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    flex-wrap: wrap;
+  }
+
+  &__link {
+    font-family: $nc-font-sans;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: $nc-text-dark;
+    text-shadow: $nc-text-halo;
+    transition: color 0.25s ease;
+
+    &:hover {
+      color: $nc-text-strong;
+    }
+  }
+
+  &__back {
+    font-family: $nc-font-sans;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $nc-text-strong;
+    padding: 0.48rem 0.95rem;
+    border: 1px solid rgba(31, 35, 41, 0.38);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.92);
+    transition: background-color 0.25s ease, transform 0.25s ease;
+
+    &:hover {
+      background: rgba(251, 247, 240, 0.96);
+      transform: translateX(-2px);
+    }
+  }
+}
+
+// =============================================================================
+// 12. WARM PARCHMENT LIGHTBOX PORTAL
+// =============================================================================
+
+.nc-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(250, 251, 253, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  animation: ncLightboxFade 0.28s ease;
+
+  &__frame {
+    position: relative;
+    width: 100%;
+    max-width: 1080px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__close {
+    position: fixed;
+    top: clamp(1rem, 2.5vw, 1.75rem);
+    right: clamp(1rem, 3vw, 2rem);
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 1px solid rgba(31, 35, 41, 0.34);
+    background: rgba(255, 255, 255, 0.94);
+    color: $nc-text-strong;
+    font-size: 1.5rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+
+    &:hover {
+      background: $nc-polaroid-paper;
+      transform: scale(1.06);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $nc-navy-border;
+      outline-offset: 2px;
+    }
+  }
+
+  &__stage {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.65rem, 2vw, 1.75rem);
+  }
+
+  &__nav {
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
+    border: 1px solid rgba(31, 35, 41, 0.34);
+    background: rgba(255, 255, 255, 0.94);
+    color: $nc-text-strong;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.25s ease, transform 0.25s ease;
+
+    &:hover {
+      background: $nc-polaroid-paper;
+      transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $nc-navy-border;
+      outline-offset: 2px;
+    }
+  }
+
+  &__figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    max-width: min(82vw, 820px);
+  }
+
+  &__image,
+  &__video {
+    max-width: 100%;
+    max-height: 74vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: $nc-polaroid-paper;
+    border: 8px solid $nc-polaroid-paper;
+    box-shadow: 0 22px 48px -14px rgba(27, 49, 91, 0.25);
+  }
+
+  &__video {
+    width: min(76vw, 640px);
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+
+  &__caption {
+    width: 100%;
+    margin-top: 1rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: left;
+  }
+
+  &__title {
+    font-family: $nc-font-serif;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: $nc-text-strong;
+    margin-bottom: 0.2rem;
+  }
+
+  &__subtitle {
+    font-family: $nc-font-display;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.02rem;
+    color: $nc-text-dark;
+  }
+
+  &__counter {
+    font-family: $nc-font-sans;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: $nc-text-muted;
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+  }
+}
+
+@keyframes ncLightboxFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// =============================================================================
+// 13. RESPONSIVE ADAPTATIONS (LAPTOP / TABLET / MOBILE)
+// =============================================================================
+
+@media (max-width: 1024px) {
+  .nc-nav {
+    padding: 0.9rem 12.25rem 0.75rem 5.5rem;
+  }
+
+  .nc-intro__polaroid--3 {
+    display: none; // Prevent 3-card clutter on medium tablet widths
+  }
+
+  .nc-video-stage__track {
+    height: clamp(340px, 42vw, 410px);
+  }
+
+  .nc-video-card {
+    width: clamp(200px, 26vw, 260px);
+
+    &.is-left {
+      transform: translate(calc(-50% - clamp(175px, 25vw, 240px)), -47%) scale(0.86) rotate(-2deg);
+    }
+
+    &.is-right {
+      transform: translate(calc(-50% + clamp(175px, 25vw, 240px)), -47%) scale(0.86) rotate(2deg);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .nc-nav {
+    padding: 4.1rem 1.15rem 0.7rem; // Cleanly sits below torn-paper corner UI buttons
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    &__inner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.55rem;
+    }
+
+    &__sub {
+      display: none;
+    }
+
+    &__links {
+      width: 100%;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      gap: 1rem;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+  }
+
+  .nc-intro__grid {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
+
+  .nc-intro__polaroids {
+    min-height: 0;
+    gap: 1rem;
+    justify-content: flex-start;
+  }
+
+  .nc-intro__polaroid {
+    margin: 0 !important;
+    transform: rotate(0deg);
+
+    &--1,
+    &--2 {
+      width: calc(50% - 0.5rem);
+    }
+
+    &--3 {
+      display: none;
+    }
+  }
+
+  .nc-flex-stage,
+  .nc-flex-stage--mockups {
+    height: 390px;
+  }
+
+  .nc-patterns__spread {
+    display: flex;
+    overflow-x: auto;
+    gap: 1.15rem;
+    padding: 0.5rem 0.25rem 1.25rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nc-pattern-item {
+      flex: 0 0 250px;
+      margin-top: 0 !important;
+      scroll-snap-align: center;
+
+      &--sheet {
+        flex: 0 0 320px;
+      }
+    }
+  }
+
+  .nc-video-stage__track {
+    height: 315px;
+  }
+
+  .nc-video-card {
+    width: 185px;
+    padding: 7px 7px 12px;
+
+    &.is-left {
+      transform: translate(calc(-50% - clamp(118px, 24vw, 175px)), -47%) scale(0.84) rotate(-2deg);
+    }
+
+    &.is-right {
+      transform: translate(calc(-50% + clamp(118px, 24vw, 175px)), -47%) scale(0.84) rotate(2deg);
+    }
+  }
+
+  .nc-lightbox__nav {
+    width: 34px;
+    height: 34px;
+    font-size: 0.95rem;
+  }
+
+  .nc-lightbox__figure {
+    max-width: 78vw;
+  }
+}
+
+@media (max-width: 480px) {
+  .nc-intro__polaroids {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nc-intro__polaroid--1,
+  .nc-intro__polaroid--2 {
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto !important;
+  }
+
+  .nc-flex-stage,
+  .nc-flex-stage--mockups {
+    height: 350px;
+  }
+
+  .nc-video-stage__track {
+    height: 270px;
+  }
+
+  .nc-video-card {
+    width: 150px;
+    padding: 6px 6px 10px;
+
+    &.is-left {
+      transform: translate(calc(-50% - 96px), -47%) scale(0.8) rotate(-1.5deg);
+    }
+
+    &.is-right {
+      transform: translate(calc(-50% + 96px), -47%) scale(0.8) rotate(1.5deg);
+    }
+
+    &__desc {
+      display: none;
+    }
+  }
+
+  .nc-swatch-strip {
+    gap: 0.65rem 1rem;
+  }
+
+  .neela-circus-shell {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .nc-nav,
+  .nc-nav.is-scrolled,
+  .nc-lightbox {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+// =============================================================================
+// 14. REDUCED MOTION ACCESSIBILITY
+// =============================================================================
+
+@media (prefers-reduced-motion: reduce) {
+  .neela-circus-shell,
+  .nc-polaroid,
+  .nc-pattern-item,
+  .nc-colourway-card,
+  .nc-intro__polaroid,
+  .nc-video-card,
+  .nc-lightbox {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .neela-circus-scroll {
+    scroll-behavior: auto;
+  }
+}

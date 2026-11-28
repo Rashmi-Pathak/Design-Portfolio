@@ -1,0 +1,283 @@
+.contact-atelier-page {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 60;
+
+    background-image: url('/assets/contact/contact-atelier-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    color: #2b1e1a;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+
+    &.is-exiting {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+.contact-atelier-page__scroll {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(64px, 9vh, 96px) clamp(28px, 6vw, 88px) clamp(48px, 8vh, 84px);
+}
+
+.contact-atelier-page__inner {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(28px, 4.5vh, 48px);
+}
+
+/* === HEADING === */
+.contact-atelier-header {
+    text-align: center;
+    max-width: 600px;
+    animation: contactFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contact-atelier-header__eyebrow {
+    display: block;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(10px, 0.95vw, 11.5px);
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    color: #7c3f49;
+    margin-bottom: 10px;
+}
+
+.contact-atelier-header__title {
+    margin: 0;
+    font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    font-size: clamp(36px, 4.4vw, 58px);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: #2b1e1a;
+    line-height: 1.05;
+}
+
+.contact-atelier-header__subtitle {
+    margin: 12px 0 0;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-size: clamp(15px, 1.35vw, 19px);
+    color: #4f3a32;
+    line-height: 1.45;
+}
+
+/* === FIVE ARCHWAYS ROW === */
+.contact-archways {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(14px, 1.8vw, 24px);
+    align-items: stretch;
+}
+
+.contact-arch {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    text-decoration: none;
+    color: #2b1e1a;
+
+    padding: clamp(30px, 4.2vh, 42px) 16px clamp(20px, 2.8vh, 28px);
+    min-height: clamp(230px, 31vh, 290px);
+
+    background: rgba(250, 242, 229, 0.3);
+    border: 1px solid rgba(168, 138, 86, 0.72);
+    border-radius: 999px 999px 10px 10px;
+    backdrop-filter: blur(2px);
+    cursor: pointer;
+
+    opacity: 0;
+    transform: translateY(18px);
+    animation: contactArchReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: calc(140ms + var(--arch-index, 0) * 90ms);
+
+    transition:
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.3s ease,
+        background 0.3s ease;
+
+    &:hover,
+    &:focus-visible {
+        transform: translateY(-7px);
+        border-color: #9e7b3f;
+        background: rgba(250, 242, 229, 0.52);
+        outline: none;
+
+        .contact-arch__inner-outline {
+            border-color: rgba(168, 138, 86, 0.75);
+        }
+
+        .contact-arch__apex {
+            transform: translateX(-50%) rotate(45deg) scale(1.25);
+            background: #7c3f49;
+        }
+
+        .contact-arch__icon {
+            transform: translateY(-3px) scale(1.06);
+            color: #7c3f49;
+            border-color: rgba(124, 63, 73, 0.45);
+        }
+
+        .contact-arch__arrow {
+            opacity: 1;
+            transform: translateX(3px);
+            color: #7c3f49;
+        }
+    }
+}
+
+.contact-arch__inner-outline {
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(168, 138, 86, 0.34);
+    border-radius: 999px 999px 6px 6px;
+    pointer-events: none;
+    transition: border-color 0.3s ease;
+}
+
+.contact-arch__apex {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    background: #a88a56;
+    transform: translateX(-50%) rotate(45deg);
+    pointer-events: none;
+    transition: transform 0.32s ease, background 0.3s ease;
+}
+
+.contact-arch__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(168, 138, 86, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #5c4338;
+    margin-top: 8px;
+    margin-bottom: 16px;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease, border-color 0.3s ease;
+
+    svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.contact-arch__label {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: #2b1e1a;
+    line-height: 1.35;
+    margin-bottom: 8px;
+}
+
+.contact-arch__desc {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-size: 14px;
+    color: #4f3a32;
+    line-height: 1.4;
+    max-width: 170px;
+    flex: 1 1 auto;
+}
+
+.contact-arch__arrow {
+    margin-top: 14px;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 18px;
+    color: #8f6f3b;
+    opacity: 0.65;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, color 0.3s ease;
+}
+
+@keyframes contactFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes contactArchReveal {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* === TABLET === */
+@media (max-width: 1080px) {
+    .contact-atelier-page__scroll {
+        align-items: flex-start;
+    }
+
+    .contact-archways {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .contact-arch {
+        flex: 0 1 calc(33.333% - 16px);
+        min-width: 200px;
+        max-width: 260px;
+        min-height: 230px;
+    }
+}
+
+/* === MOBILE === */
+@media (max-width: 640px) {
+    .contact-atelier-page__scroll {
+        padding: 76px 20px 64px;
+    }
+
+    .contact-archways {
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .contact-arch {
+        flex: none;
+        width: 100%;
+        max-width: 300px;
+        min-height: 200px;
+        padding: 28px 20px 20px;
+    }
+}
