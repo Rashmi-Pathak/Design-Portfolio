@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DOLCE_SWATCHES } from './dolceVitaAssets';
 
 const TOTAL = DOLCE_SWATCHES.length;
@@ -11,45 +11,91 @@ function wrapSignedDelta(idx, center, total) {
 }
 
 const PrintCollection = ({ onOpenLightbox }) => {
-  const [virtualPos, setVirtualPos] = useState(0);
-  const [spacing, setSpacing] = useState(195);
+  const sectionRef = useRef(null);
+  const itemRefs = useRef([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const spacingRef = useRef(195);
   const posRef = useRef(0);
   const velRef = useRef(0);
   const draggingRef = useRef(false);
   const dragStartX = useRef(0);
   const dragLastX = useRef(0);
-  const isPausedRef = useRef(false);
+  const isVisibleRef = useRef(false);
+  const lastReportedIdx = useRef(0);
   const rafRef = useRef(null);
+
+  const applyTransforms = useCallback(() => {
+    const center = posRef.current;
+    const sp = spacingRef.current;
+
+    itemRefs.current.forEach((el, index) => {
+      if (!el) return;
+      const d = wrapSignedDelta(index, center, TOTAL);
+      const absD = Math.abs(d);
+      const clampedForAngle = Math.max(-1, Math.min(1, d));
+      const rotateY = -clampedForAngle * 22;
+      const scale = Math.max(0.55, 1 - Math.min(absD, 1.5) * 0.28);
+      const translateX = d * sp;
+      const zIndex = Math.max(0, Math.round(1000 - absD * 200));
+      const opacity = absD > 3.2 ? 0 : 1;
+
+      el.style.zIndex = String(zIndex);
+      el.style.opacity = String(opacity);
+      el.style.transform = `translate3d(${translateX.toFixed(1)}px, 0, 0) perspective(520px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+    });
+
+    const nextIdx = Math.round(center) % TOTAL;
+    if (nextIdx !== lastReportedIdx.current) {
+      lastReportedIdx.current = nextIdx;
+      setActiveIndex(nextIdx);
+    }
+  }, []);
 
   useEffect(() => {
     const updateSpacing = () => {
-      setSpacing(window.innerWidth <= 600 ? 140 : 195);
+      spacingRef.current = window.innerWidth <= 600 ? 140 : 195;
+      applyTransforms();
     };
     updateSpacing();
     window.addEventListener('resize', updateSpacing);
     return () => window.removeEventListener('resize', updateSpacing);
+  }, [applyTransforms]);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.08 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
     let lastTime = performance.now();
+    applyTransforms();
 
     const tick = (now) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (!draggingRef.current) {
-        if (Math.abs(velRef.current) > 0.002) {
-          posRef.current += velRef.current;
-          velRef.current *= 0.92;
-        } else if (!isPausedRef.current) {
-          // Continuous smooth rotation through all 10 prints (~0.32 cards/sec)
-          posRef.current += dt * 0.34;
+      if (isVisibleRef.current || draggingRef.current) {
+        if (!draggingRef.current) {
+          if (Math.abs(velRef.current) > 0.002) {
+            posRef.current += velRef.current;
+            velRef.current *= 0.92;
+          } else {
+            posRef.current += dt * 0.34;
+          }
         }
+        posRef.current = ((posRef.current % TOTAL) + TOTAL) % TOTAL;
+        applyTransforms();
       }
 
-      // Normalize posRef cleanly within [0, TOTAL)
-      posRef.current = ((posRef.current % TOTAL) + TOTAL) % TOTAL;
-      setVirtualPos(posRef.current);
       rafRef.current = requestAnimationFrame(tick);
     };
 
@@ -57,22 +103,21 @@ const PrintCollection = ({ onOpenLightbox }) => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, []);
+  }, [applyTransforms]);
 
-  const activeIndex = Math.round(virtualPos) % TOTAL;
-  const activeSwatch = DOLCE_SWATCHES[activeIndex];
+  const activeSwatch = DOLCE_SWATCHES[activeIndex] || DOLCE_SWATCHES[0];
 
   const stepBy = (delta) => {
     const target = Math.round(posRef.current) + delta;
     posRef.current = ((target % TOTAL) + TOTAL) % TOTAL;
     velRef.current = 0;
-    setVirtualPos(posRef.current);
+    applyTransforms();
   };
 
   const jumpTo = (idx) => {
     posRef.current = idx;
     velRef.current = 0;
-    setVirtualPos(idx);
+    applyTransforms();
   };
 
   const handlePointerDown = (e) => {
@@ -89,6 +134,7 @@ const PrintCollection = ({ onOpenLightbox }) => {
     const deltaCards = -dx / 210;
     posRef.current = ((posRef.current + deltaCards) % TOTAL + TOTAL) % TOTAL;
     velRef.current = deltaCards * 0.45;
+    applyTransforms();
   };
 
   const handlePointerUp = () => {
@@ -96,7 +142,7 @@ const PrintCollection = ({ onOpenLightbox }) => {
   };
 
   return (
-    <section id="ldv-prints" className="ldv-prints">
+    <section id="ldv-prints" ref={sectionRef} className="ldv-prints">
       <div className="ldv-prints__container">
         <header className="ldv-section-header">
           <p className="ldv-eyebrow">03 — PRINT ARCHIVE</p>
@@ -109,9 +155,6 @@ const PrintCollection = ({ onOpenLightbox }) => {
         {/* Rotating Coverflow Carousel */}
         <div
           className="ldv-coverflow-mask"
-          onMouseEnter={() => {
-            isPausedRef.current = false;
-          }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -119,29 +162,16 @@ const PrintCollection = ({ onOpenLightbox }) => {
         >
           <div className="ldv-coverflow-stage" role="region" aria-label="10 Textile Prints Coverflow">
             {DOLCE_SWATCHES.map((swatch, index) => {
-              const d = wrapSignedDelta(index, virtualPos, TOTAL);
-              const absD = Math.abs(d);
-
-              // Exact Coverflow math matching the reference:
-              // offset in [-1, 0, 1] -> rotateY [20, 0, -20], scale [0.7, 1, 0.7]
-              const clampedForAngle = Math.max(-1, Math.min(1, d));
-              const rotateY = -clampedForAngle * 22;
-              const scale = Math.max(0.55, 1 - Math.min(absD, 1.5) * 0.28);
-              const translateX = d * spacing;
-              const zIndex = Math.max(0, Math.round(1000 - absD * 200));
-              const opacity = absD > 3.2 ? 0 : 1;
-              const isCenter = absD < 0.45;
+              const isCenter = index === activeIndex;
 
               return (
                 <button
                   key={swatch.id}
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
                   type="button"
                   className={`ldv-coverflow-item ${isCenter ? 'is-center' : ''}`}
-                  style={{
-                    zIndex,
-                    opacity,
-                    transform: `translate3d(${translateX.toFixed(1)}px, 0, 0) perspective(520px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
-                  }}
                   onClick={() => {
                     if (Math.abs(dragLastX.current - dragStartX.current) > 8) return;
                     if (isCenter) {

@@ -212,6 +212,40 @@ const GlobalAudioEnabler = () => {
   return null;
 };
 
+const HERO_VIDEOS_TO_PRELOAD = [
+  '/assets/lullaby/IMG_1596.MP4',
+  '/desi-dreamscape/hero-video.mp4',
+  '/gulabi-seher/lehenga-hero.mp4',
+  '/assets/la-dolce-vita/video/dolce-vita-film.mp4',
+];
+
+const HeroVideoPreloader = ({ enabled }) => {
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return undefined;
+    const links = HERO_VIDEOS_TO_PRELOAD.map((href) => {
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = 'video';
+      link.href = href;
+      document.head.appendChild(link);
+      return link;
+    });
+
+    const timer = window.setTimeout(() => {
+      HERO_VIDEOS_TO_PRELOAD.forEach((url) => {
+        fetch(url, { priority: 'low' }).catch(() => {});
+      });
+    }, 600);
+
+    return () => {
+      window.clearTimeout(timer);
+      links.forEach((link) => link.remove());
+    };
+  }, [enabled]);
+
+  return null;
+};
+
 // Scene background using corridor wall texture (static, no animation)
 const PaperSceneBackground = () => {
   const { scene } = useThree();
@@ -300,6 +334,7 @@ function AppContent() {
       <SceneProvider>
         <DocumentMetaBridge />
         <GlobalAudioEnabler />
+        <HeroVideoPreloader enabled={isLoaded} />
         <div className="app">
           {/* Full screen 3D Canvas */}
           <div className="canvas-wrapper">

@@ -16,7 +16,6 @@ const DolceHero = ({ scrollContainerRef, onScrollToShowcase }) => {
   const videoWrapRef = useRef(null);
   const calligraphyRef = useRef(null);
   const [stageIndex, setStageIndex] = useState(0);
-  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const scroller = scrollContainerRef?.current;
@@ -66,7 +65,7 @@ const DolceHero = ({ scrollContainerRef, onScrollToShowcase }) => {
   return (
     <section id="ldv-hero" ref={sectionRef} className="ldv-hero">
       <div className="ldv-hero__sticky">
-        <div ref={videoWrapRef} className={`ldv-hero__video-wrap ${videoReady ? 'is-ready' : ''}`}>
+        <div ref={videoWrapRef} className="ldv-hero__video-wrap is-ready">
           <video
             className="ldv-hero__video"
             src={DOLCE_VIDEO_SRC}
@@ -75,7 +74,6 @@ const DolceHero = ({ scrollContainerRef, onScrollToShowcase }) => {
             loop
             playsInline
             preload="auto"
-            onCanPlay={() => setVideoReady(true)}
           />
           <div className="ldv-hero__veil" aria-hidden="true" />
         </div>
