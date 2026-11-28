@@ -6,32 +6,32 @@ import '../../styles/ContentEditorPanel.scss';
 
 /**
  * =============================================================================
- * ContentEditorPanel — 实时编辑面板（开发工具）
+ * ContentEditorPanel — Live Editor Panel（Dev Tool）
  * =============================================================================
  *
- * 两个标签页，均「输入即实时反映」到 3D 场景：
+ * Tabs，均「Live sync to 3D scene」到 3D 场景：
  *
- * 1. 房间内容（gallery / studio / about）
- *    编辑文本字段（标题 / 描述 / 链接 / 日期…），改 content 状态。
+ * 1. Room Content（gallery / studio / about）
+ *    Edit text fields（标题 / 描述 / Link / 日期…），改 content 状态。
  *
- * 2. 走廊门（全部房间）
- *    编辑门牌文字(label)、短名(shortLabel)、左右侧(side)、前后位置(relativeZ)、
- *    门面贴图(textures.door / doorPainted)，改 rooms 字段 → 走廊上的门实时变化。
+ * 2. Doors（All Rooms）
+ *    编辑Door Label(label)、Short Label(shortLabel)、左Right(side)、前后Position(relativeZ)、
+ *    Door textures(textures.door / doorPainted)，改 rooms 字段 → Corridorupdates doors in real time。
  *
- * 保存（不刷新页面）：
+ * 保存（without page reload）：
  *   - 内容 → POST { roomId, content }  写 public/site.content.dev.json 的 content 键
- *   - 门   → POST { roomId, fields }   写同文件的 rooms 键
- *   下次刷新/重新加载时 SiteConfigProvider 自动恢复。
+ *   - 门   → POST { roomId, fields }   writes to rooms 键
+ *   on next refresh SiteConfigProvider automatically restored。
  *
- * 开关：右下角 ✏️ 按钮，或键盘 E / Esc。
+ * Toggle: bottom-right ✏️ button, or keyboard E / Esc。
  * =============================================================================
  */
 
 const ROOM_OPTIONS = [
-    { id: 'gallery', label: 'Gallery · 项目卡片' },
-    { id: 'studio', label: 'Studio · 内容流' },
-    { id: 'about', label: 'About · 奖项' },
-    { id: 'contact', label: 'Contact · 社交链接' },
+    { id: 'gallery', label: 'Gallery · Projects' },
+    { id: 'studio', label: 'Studio · Feed' },
+    { id: 'about', label: 'About · Story & Awards' },
+    { id: 'contact', label: 'Contact · Social Links' },
 ];
 
 const AWARD_GROUP_LABELS = {
@@ -41,15 +41,15 @@ const AWARD_GROUP_LABELS = {
     other: 'Other',
 };
 
-// About 房间按 3D 场景的 4 个「阶段」分块编辑
+// About 房间按 3D 场景的 4  items「阶段」分块编辑
 const ABOUT_PHASES = [
-    { id: 'intro',   label: '① 开场',   hint: '姓名/品牌/头像/座右铭' },
-    { id: 'awards',  label: '② 奖项',   hint: 'SOTD / SOTM / OTHER 三组证书' },
-    { id: 'journey', label: '③ 经历',   hint: '浮空岛 U/O + FREELANCE' },
-    { id: 'skills',  label: '④ 技能',   hint: '可点击爆炸的气球列表' },
+    { id: 'intro',   label: '① Introduction',   hint: 'Name, Title, Avatar & Tagline' },
+    { id: 'awards',  label: '② Recognition & Awards',   hint: 'Featured Design Awards & Certificates' },
+    { id: 'journey', label: '③ Creative Journey',   hint: 'Floating Islands & Freelance Practice' },
+    { id: 'skills',  label: '④ Design Disciplines',   hint: 'Interactive Design Discipline Balloons' },
 ];
 
-// 走廊门可编辑字段（保存时写入覆盖文件 rooms 键）
+// Doors可编辑字段（保存时写入覆盖文件 rooms 键）
 const pickDoorFields = (room) => ({
     label: room?.label,
     shortLabel: room?.shortLabel,
@@ -58,7 +58,7 @@ const pickDoorFields = (room) => ({
     textures: room?.textures ? { ...room.textures } : undefined,
 });
 
-// 深度更新 content 的指定路径（path 为键/下标数组）
+// Deep update content 的specified path（path 为键/下标数组）
 // 中间节点若缺失则自动创建（对象/数组），避免「awards.other 等空组或未初始化结构」写入时报错
 const updateAt = (content, path, value) => {
     const clone = JSON.parse(JSON.stringify(content ?? {}));
@@ -67,7 +67,7 @@ const updateAt = (content, path, value) => {
         const key = path[i];
         const nextKey = path[i + 1];
         if (cur[key] == null) {
-            // 下一个键是数字下标 → 建数组；否则建对象
+            // 下一 items键是数字下标 → create array；否则create object
             cur[key] = typeof nextKey === 'number' ? [] : {};
         }
         cur = cur[key];
@@ -80,7 +80,7 @@ const TextField = ({ label, value, onChange, rows }) => (
     <label className="cep-field">
         <span className="cep-field-label">{label}</span>
         <textarea
-            rows={rows || (label.includes('描述') ? 3 : 1)}
+            rows={rows || (label.includes('Description') ? 3 : 1)}
             value={value ?? ''}
             onChange={(e) => onChange(e.target.value)}
         />
@@ -94,13 +94,13 @@ const SelectField = ({ label, value, onChange, children }) => (
     </label>
 );
 
-// 图片上传按钮：选择本地图片 → base64 POST /__upload-image → 存 public/textures/{dir}/ → onUpload(url)
-// 自带预览：左侧 32×32 缩略图（当前已保存图 + 选中后本地预览），点击放大查看
-// onClear：可选，传入时显示「清除」按钮，点击后把图片字段清空（用于「可留空」的图）
+// 图片Upload按钮：Select local image → base64 POST /__upload-image → 存 public/textures/{dir}/ → onUpload(url)
+// 自带预览：Left 32×32 缩略图（current saved image + local preview），Click to enlarge
+// onClear：可选，传入时显示「Clear」按钮，点击后把图片字段清空（for optional images）
 const UploadBtn = ({ label, currentUrl, onUpload, dir = 'gallery', onClear }) => {
     const fileRef = useRef(null);
     const [uploading, setUploading] = useState(false);
-    // 本地预览（FileReader 读取后的 dataURL，未上传时显示）
+    // 本地预览（FileReader 读取后的 dataURL，未Upload时显示）
     const [localPreview, setLocalPreview] = useState(null);
     // 全屏查看大图
     const [lightboxUrl, setLightboxUrl] = useState(null);
@@ -110,14 +110,14 @@ const UploadBtn = ({ label, currentUrl, onUpload, dir = 'gallery', onClear }) =>
         e.target.value = '';
         if (!file) return;
         const reader = new FileReader();
-        // 1) 立刻显示本地预览（不等上传完成）
+        // 1) 立刻显示本地预览（不等Upload完成）
         reader.onload = () => {
             const dataUrl = String(reader.result);
             setLocalPreview(dataUrl);
         };
         reader.readAsDataURL(file);
 
-        // 2) 另起一个 reader 提取 base64 上传
+        // 2) 另起一 items reader 提取 base64 Upload
         const uploadReader = new FileReader();
         uploadReader.onload = async () => {
             const data = String(uploadReader.result).split(',')[1] || '';
@@ -134,12 +134,12 @@ const UploadBtn = ({ label, currentUrl, onUpload, dir = 'gallery', onClear }) =>
                 const json = await res.json();
                 if (json.ok && json.url) {
                     onUpload(json.url);
-                    setLocalPreview(null); // 上传成功后切换到 currentUrl 显示
+                    setLocalPreview(null); // Upload成功后切换到 currentUrl 显示
                 } else {
-                    alert('上传失败：' + json.error);
+                    alert('Upload failed: ' + json.error);
                 }
             } catch (err) {
-                alert('上传失败：' + err);
+                alert('Upload failed: ' + err);
             } finally {
                 setUploading(false);
             }
@@ -147,7 +147,7 @@ const UploadBtn = ({ label, currentUrl, onUpload, dir = 'gallery', onClear }) =>
         uploadReader.readAsDataURL(file);
     };
 
-    // 优先显示本地预览（刚选中未上传完时），否则显示已保存的 currentUrl
+    // 优先显示本地预览（刚选中未Upload完时），否则显示已保存的 currentUrl
     const previewSrc = localPreview || currentUrl;
 
     return (
@@ -157,17 +157,17 @@ const UploadBtn = ({ label, currentUrl, onUpload, dir = 'gallery', onClear }) =>
                     type="button"
                     className={`cep-upload-thumb ${localPreview ? 'is-local' : ''}`}
                     onClick={() => setLightboxUrl(previewSrc)}
-                    title="点击查看大图"
-                    aria-label="查看大图"
+                    title="Click to enlarge"
+                    aria-label="View enlarged image"
                 >
                     <img src={previewSrc} alt="" />
-                    {localPreview && <span className="cep-upload-badge">预览</span>}
+                    {localPreview && <span className="cep-upload-badge">Preview</span>}
                 </button>
             ) : (
-                <span className="cep-upload-placeholder" aria-hidden="true">无图</span>
+                <span className="cep-upload-placeholder" aria-hidden="true">No image</span>
             )}
             <span className="cep-upload-url" title={currentUrl || ''}>
-                {currentUrl ? (currentUrl.split('/').pop() || currentUrl) : '（未设置）'}
+                {currentUrl ? (currentUrl.split('/').pop() || currentUrl) : '(None)'}
             </span>
             <button
                 type="button"
@@ -175,36 +175,36 @@ const UploadBtn = ({ label, currentUrl, onUpload, dir = 'gallery', onClear }) =>
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
             >
-                {uploading ? '上传中…' : label}
+                {uploading ? 'Uploading...' : label}
             </button>
             {onClear && currentUrl && (
                 <button
                     type="button"
                     className="cep-btn cep-btn-danger"
-                    title="清除图片，恢复无图状态"
+                    title="Clear image"
                     onClick={() => {
                         setLocalPreview(null);
                         setLightboxUrl(null);
                         onClear();
                     }}
                 >
-                    清除
+                    Clear
                 </button>
             )}
             <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />
 
             {lightboxUrl && (
-                <div className="cep-lightbox" onClick={() => setLightboxUrl(null)} role="dialog" aria-label="图片预览">
+                <div className="cep-lightbox" onClick={() => setLightboxUrl(null)} role="dialog" aria-label="Image Preview">
                     <img src={lightboxUrl} alt="" onClick={(e) => e.stopPropagation()} />
-                    <button type="button" className="cep-lightbox-close" onClick={() => setLightboxUrl(null)} aria-label="关闭">×</button>
+                    <button type="button" className="cep-lightbox-close" onClick={() => setLightboxUrl(null)} aria-label="Close">×</button>
                 </div>
             )}
         </div>
     );
 };
 
-// 音频上传 + 试听：选择本地音频 → base64 POST /__upload-image (dir=sounds) → onUpload(url)
-// 自带播放/停止试听 + 清除按钮
+// 音频Upload + 试听：选择本地音频 → base64 POST /__upload-image (dir=sounds) → onUpload(url)
+// 自带播放/停止试听 + Clear按钮
 const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) => {
     const fileRef = useRef(null);
     const [uploading, setUploading] = useState(false);
@@ -237,7 +237,7 @@ const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) =>
         const audio = new Audio(currentUrl);
         audioRef.current = audio;
         audio.addEventListener('ended', () => setPlaying(false));
-        audio.play().catch((e) => alert('播放失败：' + e));
+        audio.play().catch((e) => alert('Audio failed: ' + e));
         setPlaying(true);
     };
 
@@ -264,10 +264,10 @@ const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) =>
                 if (json.ok && json.url) {
                     onUpload(json.url);
                 } else {
-                    alert('上传失败：' + json.error);
+                    alert('Upload failed: ' + json.error);
                 }
             } catch (err) {
-                alert('上传失败：' + err);
+                alert('Upload failed: ' + err);
             } finally {
                 setUploading(false);
             }
@@ -278,7 +278,7 @@ const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) =>
     return (
         <div className="cep-upload">
             <span className="cep-upload-url" title={currentUrl || ''}>
-                {currentUrl ? (currentUrl.split('/').pop() || currentUrl) : '（未设置）'}
+                {currentUrl ? (currentUrl.split('/').pop() || currentUrl) : '(None)'}
             </span>
             {currentUrl && (
                 <button
@@ -287,7 +287,7 @@ const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) =>
                     onClick={togglePlay}
                     disabled={uploading}
                 >
-                    {playing ? '⏸ 停止' : '▶ 试听'}
+                    {playing ? '⏸ Stop' : '▶ Preview'}
                 </button>
             )}
             <button
@@ -296,16 +296,16 @@ const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) =>
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
             >
-                {uploading ? '上传中…' : label}
+                {uploading ? 'Uploading...' : label}
             </button>
             {onClear && currentUrl && (
                 <button
                     type="button"
                     className="cep-btn cep-btn-danger"
-                    title="清除音乐，恢复默认"
+                    title="Clear audio"
                     onClick={() => { stopPlay(); onClear(); }}
                 >
-                    清除
+                    Clear
                 </button>
             )}
             <input ref={fileRef} type="file" accept="audio/*" style={{ display: 'none' }} onChange={handleFile} />
@@ -313,68 +313,70 @@ const AudioField = ({ label, currentUrl, onUpload, onClear, dir = 'sounds' }) =>
     );
 };
 
-// 走廊场景贴图分组上传（corridorTextures）
+// Corridor Scene Textures分组Upload（corridorTextures）
 const CORRIDOR_TEXTURE_GROUPS = [
     {
-        title: '基础场景',
+        title: 'Base Scene',
         items: [
-            { key: 'floor', label: '地板' },
-            { key: 'ceiling', label: '天花板' },
-            { key: 'wall', label: '墙面' },
-            { key: 'baseboard', label: '踢脚线' },
+            { key: 'floor', label: 'Flooring' },
+            { key: 'ceiling', label: 'Ceiling' },
+            { key: 'wall', label: 'Wall' },
+            { key: 'baseboard', label: 'Baseboard' },
         ],
     },
     {
-        title: '壁画相框',
+        title: 'Frames & Art',
         items: [
-            { key: 'frame', label: '大相框（草图）' },
-            { key: 'framePainted', label: '大相框（上色）' },
-            { key: 'standingFrame', label: '立式小相框' },
+            { key: 'frame', label: 'Large Frame (Sketch)' },
+            { key: 'framePainted', label: 'Large Frame (Painted)' },
+            { key: 'standingFrame', label: 'Standing Frame' },
         ],
     },
     {
-        title: '装饰 / 吊灯 / 家具',
+        title: 'Decorations / Lamps / Furniture',
         items: [
-            { key: 'tree', label: '盆栽树' },
-            { key: 'grate', label: '通风口' },
-            { key: 'flower', label: '盆栽花' },
-            { key: 'lampGrille', label: '吊灯格栅' },
-            { key: 'lampSide', label: '吊灯侧板' },
-            { key: 'wood', label: '桌腿木纹' },
-            { key: 'tableTop', label: '桌面' },
-            { key: 'cabinetFront', label: '柜子正面' },
-            { key: 'cabinetRest', label: '柜子顶部' },
+            { key: 'tree', label: 'Potted Tree' },
+            { key: 'grate', label: 'Air Vent' },
+            { key: 'flower', label: 'Potted Flowers' },
+            { key: 'lampGrille', label: 'Lamp Grille' },
+            { key: 'lampSide', label: 'Lamp Sides' },
+            { key: 'lampA', label: 'Heritage Floor Lamp A (Tall Embroidered)' },
+            { key: 'lampB', label: 'Heritage Floor Lamp B (Gold Embroidered)' },
+            { key: 'wood', label: 'Wood Legs' },
+            { key: 'tableTop', label: 'Tabletop' },
+            { key: 'cabinetFront', label: 'Cabinet Front' },
+            { key: 'cabinetRest', label: 'Cabinet Top' },
         ],
     },
     {
-        title: '房间门通用件',
+        title: 'Room Door Hardware',
         items: [
-            { key: 'doorFrame', label: '门框' },
-            { key: 'doorHandle', label: '把手（草图）' },
-            { key: 'doorHandlePainted', label: '把手（上色）' },
-            { key: 'doorBack', label: '门背' },
-            { key: 'arrow', label: '箭头' },
-            { key: 'emptySign', label: '空白门牌' },
+            { key: 'doorFrame', label: 'Door Frame' },
+            { key: 'doorHandle', label: 'Handle (Sketch)' },
+            { key: 'doorHandlePainted', label: 'Handle (Painted)' },
+            { key: 'doorBack', label: 'Door Back' },
+            { key: 'arrow', label: 'Arrow' },
+            { key: 'emptySign', label: 'Empty Sign' },
         ],
     },
     {
-        title: '段末大门（双扇）',
+        title: 'Corridor Double Doors',
         items: [
-            { key: 'segFrame', label: '大门门框' },
-            { key: 'segDoorLeft', label: '左门扇' },
-            { key: 'segDoorRight', label: '右门扇' },
-            { key: 'segHandleLeft', label: '左把手' },
-            { key: 'segHandleRight', label: '右把手' },
-            { key: 'segDoorBack', label: '大门门背' },
-            { key: 'segEdge', label: '门侧边' },
+            { key: 'segFrame', label: 'Double Door Frame' },
+            { key: 'segDoorLeft', label: 'Left Door Panel' },
+            { key: 'segDoorRight', label: 'Right Door Panel' },
+            { key: 'segHandleLeft', label: 'Left Handle' },
+            { key: 'segHandleRight', label: 'Right Handle' },
+            { key: 'segDoorBack', label: 'Door Back' },
+            { key: 'segEdge', label: 'Door Edge' },
         ],
     },
     {
-        title: '段末门旁墙面装饰',
+        title: 'Segment Door Wall Art',
         items: [
-            { key: 'decorWhileTrue', label: 'While True 挂画' },
-            { key: 'decorCoffee', label: 'Coffee 挂画' },
-            { key: 'decorIdea', label: 'Idea 挂画' },
+            { key: 'decorWhileTrue', label: 'Top Motto (Where Threads Tell Stories)' },
+            { key: 'decorCoffee', label: 'Right Wall (Textile Studio & Tools)' },
+            { key: 'decorIdea', label: 'Left Wall (Fashion Sketches & Draping)' },
         ],
     },
 ];
@@ -388,7 +390,7 @@ const CorridorTextureFields = ({ textures = {}, onUpdate }) => (
                     <div className="cep-item" key={key}>
                         <div className="cep-item-title">{label}</div>
                         <UploadBtn
-                            label="换贴图"
+                            label="Replace"
                             currentUrl={textures[key]}
                             dir="corridor"
                             onUpload={(url) => onUpdate(key, url)}
@@ -418,14 +420,14 @@ const ContentEditorPanel = () => {
     const content = room?.content;
     const doorRoom = rooms.find((r) => r.id === corridorRoomId);
 
-    // 「恢复默认」基准：初始为配置原值；保存成功后更新为刚保存的内容，
-    // 使「恢复默认」回到磁盘上当前保存的值（保存不刷新页面，需自行跟踪）
+    // 「Reset Section」基准：初始为配置原值；Saved successfully!后更新为刚保存的内容，
+    // 使「Reset Section」回到磁盘上当前保存的值（保存without page reload，需自行跟踪）
     const savedBaseRef = useRef({});
     const savedFieldsRef = useRef({});
     const savedHomeRef = useRef(undefined);
     const savedOutdoorRef = useRef(undefined);
     const savedCorridorTexturesRef = useRef(undefined);
-    // 字体选择的「恢复基准」：初始为配置默认值；保存成功后更新为刚保存的选择
+    // Typography选择的「恢复基准」：初始为配置Default值；Saved successfully!后更新为刚保存的选择
     const savedFontsRef = useRef({ ...selectedFonts });
     const getBase = (rid) => (
         savedBaseRef.current[rid] !== undefined
@@ -438,7 +440,7 @@ const ContentEditorPanel = () => {
             : pickDoorFields(siteConfig.rooms.find((r) => r.id === rid))
     );
 
-    // 快捷键：仅 Esc 关闭编辑框（不再用 E 开关）
+    // 快捷键：仅 Esc Close编辑框（不再用 E 开关）
     useEffect(() => {
         const handleKey = (e) => {
             if (e.key === 'Escape') setOpen(false);
@@ -448,7 +450,7 @@ const ContentEditorPanel = () => {
     }, []);
 
     // 双向联动：在预览区点击监视器 → StudioRoom 会 setPreviewSelectedId(id)，
-    // 这里把右侧编辑区的条目索引同步到该 id 对应的条目，方便直接编辑。
+    // 这里把Right编辑区的条目索引同步到该 id 对应的条目，方便直接编辑。
     // 注意：只在 previewSelectedId「变化」时同步一次，绝不因 rooms 更新（编辑字段）而反复拉回 ——
     // 否则用户编辑 B 条目时会被强行跳回预览点过的 A 条目。
     const appliedPreviewIdRef = useRef(null);
@@ -467,7 +469,7 @@ const ContentEditorPanel = () => {
         updateRoomContent(roomId, (c) => updateAt(c, path, value));
     };
 
-    // Gallery 项目新增（最多 8 个）/ 删除（至少 1 个）
+    // Gallery Project新增（最多 8  items）/ 删除（至少 1  items）
     const addProject = () => {
         updateRoomContent('gallery', (c) => {
             const projects = [...(c?.projects || [])];
@@ -493,7 +495,7 @@ const ContentEditorPanel = () => {
         });
     };
 
-    // Gallery 项目 techStack（技术栈 logo 图片路径数组）操作
+    // Gallery Project techStack（技术栈 logo 图片路径数组）操作
     const setTechStack = (pi, ti, url) => {
         updateRoomContent('gallery', (c) => {
             const projects = [...(c?.projects || [])];
@@ -520,7 +522,7 @@ const ContentEditorPanel = () => {
         });
     };
 
-    // Studio 内容条目新增 / 删除（至少保留 1 条）
+    // Studio 内容条目新增 / 删除（至少保留 1  items)
     const addStudioItem = () => {
         const newId = `item-${Date.now()}`;
         const nextIdx = (content?.items?.length || 0);
@@ -556,7 +558,7 @@ const ContentEditorPanel = () => {
         });
     };
 
-    // Contact · 社交链接删除（至少 1 个）
+    // Contact · Social Links删除（至少 1  items）
     const removeSocial = (index) => {
         const socials = [...(content?.socials || [])];
         if (socials.length <= 1) return;
@@ -593,7 +595,7 @@ const ContentEditorPanel = () => {
         updateHomeContent((c) => ({ ...c, [key]: value }));
     };
 
-    // 走廊壁画 · 单帧字段更新（image / signature）
+    // Corridor壁画 · Single Frame字段更新（image / signature）
     const setHomeFrame = (index, key, value) => {
         updateHomeContent((c) => {
             const frames = [...(c?.frames || [])];
@@ -603,7 +605,7 @@ const ContentEditorPanel = () => {
         });
     };
 
-    // 走廊壁画 · 新增（最多 4 张） / 删除整张（至少 1 张）
+    // Corridor壁画 · 新增（最多 4 张） / 删除整张（至少 1 张）
     const addHomeFrame = () => {
         updateHomeContent((c) => {
             const frames = [...(c?.frames || [])];
@@ -634,7 +636,7 @@ const ContentEditorPanel = () => {
         });
     };
 
-    // 屋外 · 字段更新 / 贴图上传
+    // Entrance · 字段更新 / 贴图Upload
     const setOutdoorField = (key, value) => {
         updateOutdoorContent((c) => ({ ...c, [key]: value }));
     };
@@ -642,7 +644,7 @@ const ContentEditorPanel = () => {
         updateOutdoorContent((c) => ({ ...c, textures: { ...(c?.textures || {}), [key]: url } }));
     };
 
-    // About · Journey 岛屿编辑（固定 2 个岛：U/O + FREELANCE，不允许新增/删除）
+    // About · Journey 岛屿编辑（固定 2  items岛：U/O + FREELANCE，不允许新增/删除）
     const removeJourneyIsland = (index) => {
         const currentCount = content?.journey?.islands?.length || 0;
         updateRoomContent('about', (c) => {
@@ -654,7 +656,7 @@ const ContentEditorPanel = () => {
         setJourneyIdx((cur) => Math.max(0, Math.min(cur, currentCount - 2)));
     };
 
-    // About · Skills 气球新增 / 删除（至少 1 个）
+    // About · Skills 气球新增 / 删除（至少 1  items）
     const addSkillItem = () => {
         const newId = `skill-${Date.now()}`;
         const currentCount = content?.skills?.items?.length || 0;
@@ -683,7 +685,7 @@ const ContentEditorPanel = () => {
         setSkillIdx((cur) => Math.max(0, Math.min(cur, currentCount - 2)));
     };
 
-    // 走廊门字段实时更新
+    // Doors字段实时更新
     const setDoorField = (key, value) => {
         updateRoom(corridorRoomId, (r) => ({ ...r, [key]: value }));
     };
@@ -698,7 +700,7 @@ const ContentEditorPanel = () => {
             const isHome = activeTab === 'home';
             const isOutdoor = activeTab === 'outdoor';
             const isFont = activeTab === 'font';
-            // 走廊 tab 同时保存「走廊门」字段 + 「走廊场景贴图」覆盖
+            // Corridor tab 同时保存「Doors」字段 + 「Corridor Scene Textures」覆盖
             const body = isCorridor
                 ? {
                     roomId: corridorRoomId,
@@ -719,7 +721,7 @@ const ContentEditorPanel = () => {
             });
             const data = await res.json();
             if (data.ok) {
-                // 保存写入 dev 覆盖文件，不刷新页面（内容已在内存实时生效）
+                // 保存写入 dev 覆盖文件，without page reload（内容已在内存实时生效）
                 if (isCorridor) {
                     savedFieldsRef.current[corridorRoomId] = body.fields;
                 } else if (isFont) {
@@ -731,12 +733,12 @@ const ContentEditorPanel = () => {
                 } else {
                     savedBaseRef.current[roomId] = content;
                 }
-                setSaveMsg('已保存修改 ✓');
+                setSaveMsg('已Save Changes ✓');
             } else {
-                setSaveMsg(`保存失败：${data.error}`);
+                setSaveMsg(`Save failed：${data.error}`);
             }
         } catch (e) {
-            setSaveMsg(`保存失败：${e}`);
+            setSaveMsg(`Save failed：${e}`);
         }
     };
 
@@ -774,9 +776,9 @@ const ContentEditorPanel = () => {
         if (!data.ok) throw new Error(data.error);
     };
 
-    // 保存全部：屋外 + 走廊(home) + 全部房间内容 + 全部房间门字段 + 走廊场景贴图
+    // Save All：Entrance + Corridor(home) + AllRoom Content + All Rooms门字段 + Corridor Scene Textures
     const handleSaveAll = async () => {
-        setSaveMsg('保存全部中…');
+        setSaveMsg('Save All中…');
         try {
             await postRaw({ roomId: 'outdoor', content: outdoorContent });
             await postRaw({ roomId: 'home', content: homeContent });
@@ -789,10 +791,10 @@ const ContentEditorPanel = () => {
             if (corridorTextures) {
                 await postRaw({ roomId: 'corridor', corridorTextures });
             }
-            // 全局字体选择一并保存
+            // 全局Typography选择一并保存
             await postRaw({ roomId: 'themeFonts', themeFonts: { ...selectedFonts } });
 
-            // 更新「恢复默认 / 恢复全部」基准为刚保存的内容
+            // 更新「Reset Section / Reset All」基准为刚保存的内容
             ROOM_OPTIONS.forEach((o) => {
                 savedBaseRef.current[o.id] = rooms.find((r) => r.id === o.id)?.content;
             });
@@ -802,13 +804,13 @@ const ContentEditorPanel = () => {
             savedCorridorTexturesRef.current = corridorTextures;
             savedFontsRef.current = { ...selectedFonts };
 
-            setSaveMsg('已保存全部 ✓');
+            setSaveMsg('已Save All ✓');
         } catch (e) {
-            setSaveMsg(`保存全部失败：${e}`);
+            setSaveMsg(`Save All失败：${e}`);
         }
     };
 
-    // 恢复全部：把屋外 / 走廊 / 全部房间内容 / 全部房间门 / 走廊贴图恢复到已保存（或配置默认）值
+    // Reset All：把Entrance / Corridor / AllRoom Content / All Rooms门 / Corridor贴图恢复到已保存（或配置Default）值
     const handleResetAll = () => {
         ROOM_OPTIONS.forEach((o) => {
             const base = getBase(o.id);
@@ -833,32 +835,32 @@ const ContentEditorPanel = () => {
             : (siteConfig.corridor?.textures);
         if (corridorBase) updateCorridorTexture(() => corridorBase);
 
-        // 全局字体恢复
+        // 全局Typography恢复
         updateThemeFont('selectedEnglish', savedFontsRef.current.selectedEnglish ?? DEFAULT_ENGLISH_FONT_ID);
         updateThemeFont('selectedChinese', savedFontsRef.current.selectedChinese ?? DEFAULT_CHINESE_FONT_ID);
 
-        setSaveMsg('已恢复全部 → 默认 ✓');
+        setSaveMsg('已Reset All → Default ✓');
     };
 
-    // ============ 首页编辑器（走廊欢迎区：标题 / 副标题 / 头像） ============
+    // ============ 首页编辑器（Corridor欢迎区：标题 / Subtitle / 头像） ============
     const renderHomeEditor = () => {
         const frames = homeContent?.avatarFrames || [];
         const hint = frames.length > 1
-            ? `多帧（${frames.length} 张）→ ping-pong 挥手动画；只留 1 张 → 静态头像`
-            : '单帧 → 静态头像；可再新增帧恢复挥手动画';
+            ? `Multi-frame（${frames.length} 张）→ ping-pong Waving Animation；只留 1 张 → Static Avatar`
+            : 'Single Frame → Static Avatar；可再Add Frame恢复Waving Animation';
         return (
             <div className="cep-room">
                 <div className="cep-item">
-                    <TextField label="主标题（逐字母分裂动画）" value={homeContent?.title || ''} onChange={(v) => setHomeField('title', v)} />
-                    <TextField label="副标题" value={homeContent?.tagline || ''} onChange={(v) => setHomeField('tagline', v)} />
+                    <TextField label="Hero Title（Letter Split Animation）" value={homeContent?.title || ''} onChange={(v) => setHomeField('title', v)} />
+                    <TextField label="Subtitle" value={homeContent?.tagline || ''} onChange={(v) => setHomeField('tagline', v)} />
                 </div>
-                <div className="cep-section-title">头像动画帧</div>
+                <div className="cep-section-title">Avatar Frames</div>
                 <p className="cep-phase-hint">{hint}</p>
                 {frames.map((f, i) => (
                     <div className="cep-item cep-avatar-frame" key={`frame-${i}`}>
                         <span className="cep-frame-idx">#{i + 1}</span>
                         <UploadBtn
-                            label="换帧图"
+                            label="Replace Frame"
                             currentUrl={f}
                             dir="corridor"
                             onUpload={(url) => setAvatarFrame(i, url)}
@@ -868,8 +870,8 @@ const ContentEditorPanel = () => {
                                 type="button"
                                 className="cep-item-del"
                                 onClick={() => removeAvatarFrame(i)}
-                                title="删除该帧"
-                                aria-label="删除帧"
+                                title="Delete Frame"
+                                aria-label="Delete Frame"
                             >
                                 ×
                             </button>
@@ -877,35 +879,35 @@ const ContentEditorPanel = () => {
                     </div>
                 ))}
                 <div className="cep-item-actions">
-                    <button type="button" className="cep-btn" onClick={addAvatarFrame}>+ 新增帧</button>
+                    <button type="button" className="cep-btn" onClick={addAvatarFrame}>+ Add Frame</button>
                     <span className="cep-count">{frames.length} 张</span>
                 </div>
 
-                <div className="cep-section-title">走廊壁画（墙上画框）</div>
-                <p className="cep-phase-hint">每张可换图 / 写签名 / 删除整张；图或签名为空则隐藏对应元素</p>
+                <div className="cep-section-title">Corridor壁画（Wall Frames）</div>
+                <p className="cep-phase-hint">每张可换图 / 写签名 / 删除整张；Leave empty to hide</p>
                 {(homeContent?.frames || []).map((fr, i) => (
                     <div className="cep-item" key={fr.id || `frame-${i}`}>
                         <div className="cep-item-title">
-                            <span>{fr.side === 'left' ? '← 左侧壁画' : '右侧壁画 →'} #{i + 1}</span>
+                            <span>{fr.side === 'left' ? '← Left Wall Artworks' : 'Right Wall Artworks →'} #{i + 1}</span>
                             <button
                                 type="button"
                                 className="cep-item-del"
                                 onClick={() => removeHomeFrame(i)}
-                                title="删除整张壁画"
-                                aria-label="删除壁画"
+                                title="Delete Artwork"
+                                aria-label="Delete Artwork"
                             >
                                 ×
                             </button>
                         </div>
                         <UploadBtn
-                            label="壁画图（可留空）"
+                            label="Artwork Image（Optional）"
                             currentUrl={fr.image || ''}
                             dir="corridor"
                             onUpload={(url) => setHomeFrame(i, 'image', url)}
                             onClear={() => setHomeFrame(i, 'image', '')}
                         />
                         <TextField
-                            label="签名文字（可留空）"
+                            label="Caption / Signature（Optional）"
                             value={fr.signature || ''}
                             onChange={(v) => setHomeFrame(i, 'signature', v)}
                         />
@@ -918,7 +920,7 @@ const ContentEditorPanel = () => {
                         onClick={addHomeFrame}
                         disabled={(homeContent?.frames || []).length >= 4}
                     >
-                        + 新增壁画
+                        + Add Artwork
                     </button>
                     <span className="cep-count">{(homeContent?.frames || []).length} / 4 张</span>
                 </div>
@@ -926,75 +928,77 @@ const ContentEditorPanel = () => {
         );
     };
 
-    // ============ 屋外编辑器（PORTFOLIO 入口：木牌字 / 提示条 / 场景贴图） ============
+    // ============ Entrance编辑器（PORTFOLIO 入口：木牌字 / 提示条 / 场景贴图） ============
     const renderOutdoorEditor = () => {
         const textures = outdoorContent?.textures || {};
-        // dir：上传到哪个静态资源目录（vite 中间件白名单）
-        // 门/门框/把手贴图在 /public/textures/doors/，其他屋外元素在 /public/textures/entrance/
-        // inkSplash 默认在 /images/，但上传走 entrance 目录（预览仍显示原始路径）
+        // dir：Upload到哪 items静态资源目录（vite 中间件白名单）
+        // 门/门框/把手贴图在 /public/textures/doors/，其他Entrance元素在 /public/textures/entrance/
+        // inkSplash Default在 /images/，但Upload走 entrance 目录（预览仍显示原始路径）
         const TEXTURE_FIELDS = [
-            { key: 'sign', label: '木牌贴图（背景）', dir: 'entrance' },
+            { key: 'sign', label: 'Hanging Walnut Nameplate', dir: 'entrance' },
+            { key: 'entranceDoor', label: 'Heritage Arched Entrance Door', dir: 'entrance' },
+            { key: 'hangingLamp', label: 'Entrance Hanging Textile Lamp', dir: 'entrance' },
             // 门（草图 + 激活态上色）
-            { key: 'doorLeft', label: '左门贴图', dir: 'doors' },
-            { key: 'doorRight', label: '右门贴图', dir: 'doors' },
-            { key: 'doorLeftPainted', label: '左门·激活态(上色)', dir: 'doors' },
-            { key: 'doorRightPainted', label: '右门·激活态(上色)', dir: 'doors' },
-            { key: 'frame', label: '门框贴图', dir: 'doors' },
-            { key: 'handleLeft', label: '左把手·草图', dir: 'doors' },
-            { key: 'handleRight', label: '右把手·草图', dir: 'doors' },
-            { key: 'handleLeftPainted', label: '左把手·激活态', dir: 'doors' },
-            { key: 'handleRightPainted', label: '右把手·激活态', dir: 'doors' },
+            { key: 'doorLeft', label: 'Left Door Texture', dir: 'doors' },
+            { key: 'doorRight', label: 'Right Door Texture', dir: 'doors' },
+            { key: 'doorLeftPainted', label: 'Left Door (Active)', dir: 'doors' },
+            { key: 'doorRightPainted', label: 'Right Door (Active)', dir: 'doors' },
+            { key: 'frame', label: 'Door Frame Texture', dir: 'doors' },
+            { key: 'handleLeft', label: 'Left Handle Texture', dir: 'doors' },
+            { key: 'handleRight', label: 'Right Handle Texture', dir: 'doors' },
+            { key: 'handleLeftPainted', label: 'Left Handle (Active)', dir: 'doors' },
+            { key: 'handleRightPainted', label: 'Right Handle (Active)', dir: 'doors' },
             // 窗户与小人物
-            { key: 'window', label: '窗户贴图', dir: 'entrance' },
-            { key: 'avatarWindow', label: '窗内小人物', dir: 'entrance' },
+            { key: 'window', label: 'Window Frame Texture', dir: 'entrance' },
+            { key: 'avatarWindow', label: 'Window Character Texture', dir: 'entrance' },
             // 场景装饰角色
-            { key: 'catFrontBody', label: '小猫', dir: 'entrance' },
-            { key: 'mouseHanging', label: '悬挂鼠标', dir: 'entrance' },
-            { key: 'bug', label: '爬虫', dir: 'entrance' },
-            { key: 'inkSplash', label: '点击爬虫·墨水效果', dir: 'entrance' },
-            { key: 'brickWall', label: '砖墙贴图', dir: 'entrance' },
-            { key: 'stonePath', label: '石板路贴图', dir: 'entrance' },
-            { key: 'tree', label: '树木贴图', dir: 'entrance' },
-            { key: 'potDuck', label: '盆栽小鸭贴图', dir: 'entrance' },
+            { key: 'catFrontBody', label: 'Gallery Cat Texture', dir: 'entrance' },
+            { key: 'mouseHanging', label: 'Hanging Ornament Texture', dir: 'entrance' },
+            { key: 'bug', label: 'Interactive Accent Texture', dir: 'entrance' },
+            { key: 'inkSplash', label: 'Interactive Tap Ink Effect', dir: 'entrance' },
+            { key: 'brickWall', label: 'Brick Wall Texture', dir: 'entrance' },
+            { key: 'stonePath', label: 'Stone Path Texture', dir: 'entrance' },
+            { key: 'tree', label: 'Tree Texture', dir: 'entrance' },
+            { key: 'potDuck', label: 'Planter Texture', dir: 'entrance' },
         ];
         return (
             <div className="cep-room">
                 <div className="cep-item">
                     <TextField
-                        label="提示条标题（EXPLORER）"
+                        label="Tutorial Title (EXPLORER)"
                         value={outdoorContent?.tutorialTitle || ''}
                         onChange={(v) => setOutdoorField('tutorialTitle', v)}
                     />
                     <TextField
-                        label="提示条正文（Click a door...）"
+                        label="Tutorial Description (Click a door...)"
                         value={outdoorContent?.tutorialLabel || ''}
                         onChange={(v) => setOutdoorField('tutorialLabel', v)}
                     />
                     <TextField
-                        label="点击爬虫提示文字"
+                        label="Interactive Tagline"
                         value={outdoorContent?.bugText || ''}
                         onChange={(v) => setOutdoorField('bugText', v)}
                     />
                 </div>
-                <div className="cep-section-title">背景音乐</div>
-                <p className="cep-phase-hint">点击门进入时播放；支持 mp3 / ogg / wav，上传后保存生效</p>
+                <div className="cep-section-title">Background Music</div>
+                <p className="cep-phase-hint">Plays when clicking double doors. Supports mp3 / ogg / wav.</p>
                 <div className="cep-item">
-                    <div className="cep-item-title">入口背景音乐</div>
+                    <div className="cep-item-title">Entrance Music</div>
                     <AudioField
-                        label="上传音频"
+                        label="Upload Audio"
                         currentUrl={outdoorContent?.music || ''}
                         onUpload={(url) => setOutdoorField('music', url)}
                         onClear={() => setOutdoorField('music', '')}
                     />
                 </div>
 
-                <div className="cep-section-title">入口场景贴图</div>
-                <p className="cep-phase-hint">可替换门/把手/窗/小人物/小猫/鼠标/爬虫/墨水/墙/地/树/盆栽；点击缩略图可放大预览</p>
+                <div className="cep-section-title">Entrance Courtyard Textures</div>
+                <p className="cep-phase-hint">Customize textures for doors, window, character, cat, wall, ground, and planters.</p>
                 {TEXTURE_FIELDS.map(({ key, label, dir }) => (
                     <div className="cep-item" key={key}>
                         <div className="cep-item-title">{label}</div>
                         <UploadBtn
-                            label="换贴图"
+                            label="Replace"
                             currentUrl={textures[key]}
                             dir={dir}
                             onUpload={(url) => setOutdoorTexture(key, url)}
@@ -1005,33 +1009,33 @@ const ContentEditorPanel = () => {
         );
     };
 
-    // ============ 字体编辑器（全局英文 / 中文字体选择） ============
+    // ============ Typography编辑器（全局English / ChineseTypography选择） ============
     const renderFontEditor = () => {
         const englishCandidates = FONT_OPTIONS.filter((f) => f.category === 'en');
         const chineseCandidates = FONT_OPTIONS.filter((f) => f.category === 'zh');
         return (
             <div className="cep-room">
                 <div className="cep-item">
-                    <SelectField label="英文字体（3D 标题 / 门牌 / 副标题）" value={selectedFonts?.selectedEnglish || ''} onChange={(v) => updateThemeFont('selectedEnglish', v)}>
+                    <SelectField label="Primary Font (3D Titles / Sign / Subtitle)" value={selectedFonts?.selectedEnglish || ''} onChange={(v) => updateThemeFont('selectedEnglish', v)}>
                         {englishCandidates.map((f) => (
-                            <option key={f.id} value={f.id} disabled={!f.available}>{f.available ? f.label : `${f.label}（未安装）`}</option>
+                            <option key={f.id} value={f.id} disabled={!f.available}>{f.available ? f.label : `${f.label} (Not Installed)`}</option>
                         ))}
                     </SelectField>
-                    <SelectField label="中文字体（含中文的文本）" value={selectedFonts?.selectedChinese || ''} onChange={(v) => updateThemeFont('selectedChinese', v)}>
+                    <SelectField label="Secondary Font (Body Text)" value={selectedFonts?.selectedChinese || ''} onChange={(v) => updateThemeFont('selectedChinese', v)}>
                         {chineseCandidates.map((f) => (
-                            <option key={f.id} value={f.id} disabled={!f.available}>{f.available ? f.label : `${f.label}（未安装）`}</option>
+                            <option key={f.id} value={f.id} disabled={!f.available}>{f.available ? f.label : `${f.label} (Not Installed)`}</option>
                         ))}
                     </SelectField>
                 </div>
                 <p className="cep-phase-hint">
-                    默认：英文 Cabin Sketch · 中文 Long Cang。切换后门牌 / 首页标题 / 项目描述即时换字体；「保存修改 / 保存全部」持久化。
-                    「未安装」选项需先把字体 TTF 放到 public/fonts/ 后可用。
+                    Changes to fonts update titles, signs and descriptions instantly in the 3D scene.
+                    Add .ttf files to public/fonts/ to enable more options.
                 </p>
             </div>
         );
     };
 
-    // ============ 房间内容编辑器 ============
+    // ============ Room Content编辑器 ============
     const renderContentEditor = () => {
         if (roomId === 'gallery') {
             const projects = content?.projects || [];
@@ -1042,14 +1046,14 @@ const ContentEditorPanel = () => {
                     {projects.map((p, i) => (
                         <div className="cep-item" key={p.id || i}>
                             <div className="cep-item-title">
-                                {p.title || `项目 ${i + 1}`}
+                                {p.title || `Project ${i + 1}`}
                                 {canRemove && (
                                     <button
                                         type="button"
                                         className="cep-item-del"
                                         onClick={() => removeProject(i)}
-                                        title="删除该项目"
-                                        aria-label="删除项目"
+                                        title="删除该Project"
+                                        aria-label="删除Project"
                                     >
                                         ×
                                     </button>
@@ -1057,13 +1061,13 @@ const ContentEditorPanel = () => {
                             </div>
                             <TextField label="标题" value={p.title} onChange={(v) => setContentPath(['projects', i, 'title'], v)} />
                             <TextField label="描述" value={p.description} onChange={(v) => setContentPath(['projects', i, 'description'], v)} />
-                            <TextField label="链接 URL" value={p.url} onChange={(v) => setContentPath(['projects', i, 'url'], v)} />
-                            <UploadBtn label="上传封面" currentUrl={p.front} onUpload={(url) => setContentPath(['projects', i, 'front'], url)} onClear={() => setContentPath(['projects', i, 'front'], '')} />
-                            <UploadBtn label="上传上色图" currentUrl={p.painted} onUpload={(url) => setContentPath(['projects', i, 'painted'], url)} onClear={() => setContentPath(['projects', i, 'painted'], '')} />
+                            <TextField label="Link URL" value={p.url} onChange={(v) => setContentPath(['projects', i, 'url'], v)} />
+                            <UploadBtn label="Upload封面" currentUrl={p.front} onUpload={(url) => setContentPath(['projects', i, 'front'], url)} onClear={() => setContentPath(['projects', i, 'front'], '')} />
+                            <UploadBtn label="Upload上色图" currentUrl={p.painted} onUpload={(url) => setContentPath(['projects', i, 'painted'], url)} onClear={() => setContentPath(['projects', i, 'painted'], '')} />
 
                             {/* 技术栈 logo：图片路径数组，可添加/替换/删除 */}
                             <div className="cep-techstack">
-                                <div className="cep-field-label">技术栈 logo（上传或替换）</div>
+                                <div className="cep-field-label">技术栈 logo（Upload或替换）</div>
                                 {(p.techStack || []).map((logo, ti) => (
                                     <div className="cep-techstack-row" key={ti}>
                                         <UploadBtn label="替换" currentUrl={logo} onUpload={(url) => setTechStack(i, ti, url)} />
@@ -1084,7 +1088,7 @@ const ContentEditorPanel = () => {
                     ))}
                     <div className="cep-item-actions">
                         {canAdd && (
-                            <button type="button" className="cep-btn" onClick={addProject}>+ 新增项目</button>
+                            <button type="button" className="cep-btn" onClick={addProject}>+ 新增Project</button>
                         )}
                         <span className="cep-count">{projects.length} / 8</span>
                     </div>
@@ -1098,7 +1102,7 @@ const ContentEditorPanel = () => {
             const canRemoveItem = items.length > 1;
             return (
                 <div className="cep-room">
-                    <SelectField label={`选择条目（共 ${items.length} 条）`} value={String(studioIdx)} onChange={(v) => {
+                    <SelectField label={`选择条目（共 ${items.length}  items)`} value={String(studioIdx)} onChange={(v) => {
                         const idx = Number(v);
                         setStudioIdx(idx);
                         // 通知 StudioRoom 定位到该条目对应的监视器
@@ -1132,13 +1136,13 @@ const ContentEditorPanel = () => {
                         <TextField label="描述" value={item.description} onChange={(v) => setContentPath(['items', studioIdx, 'description'], v)} />
                         <TextField label="日期 (date)" value={item.date} onChange={(v) => setContentPath(['items', studioIdx, 'date'], v)} />
                         <TextField label="浏览量 (views)" value={item.views} onChange={(v) => setContentPath(['items', studioIdx, 'views'], v)} />
-                        <TextField label="链接 URL" value={item.url} onChange={(v) => setContentPath(['items', studioIdx, 'url'], v)} />
+                        <TextField label="Link URL" value={item.url} onChange={(v) => setContentPath(['items', studioIdx, 'url'], v)} />
                         <SelectField label="Open Link 按钮" value={item.showLink === false ? 'off' : 'on'} onChange={(v) => setContentPath(['items', studioIdx, 'showLink'], v === 'on')}>
                             <option value="on">显示</option>
                             <option value="off">隐藏</option>
                         </SelectField>
-                        <UploadBtn dir="studio" label="上传封面" currentUrl={item.frontTexture} onUpload={(url) => setContentPath(['items', studioIdx, 'frontTexture'], url)} />
-                        <UploadBtn dir="studio" label="上传上色封面" currentUrl={item.paintedFrontTexture} onUpload={(url) => setContentPath(['items', studioIdx, 'paintedFrontTexture'], url)} />
+                        <UploadBtn dir="studio" label="Upload封面" currentUrl={item.frontTexture} onUpload={(url) => setContentPath(['items', studioIdx, 'frontTexture'], url)} />
+                        <UploadBtn dir="studio" label="Upload上色封面" currentUrl={item.paintedFrontTexture} onUpload={(url) => setContentPath(['items', studioIdx, 'paintedFrontTexture'], url)} />
                     </div>
                     <div className="cep-item-actions">
                         <button type="button" className="cep-btn" onClick={addStudioItem}>+ 新增条目</button>
@@ -1180,14 +1184,14 @@ const ContentEditorPanel = () => {
                         const intro = content?.intro || {};
                         return (
                             <div className="cep-item">
-                                <div className="cep-item-title">① 开场（云上人物）</div>
+                                <div className="cep-item-title">① Introduction（云上人物）</div>
                                 <TextField
-                                    label="姓名（主标题，3D 中最大号字）"
+                                    label="姓名（Hero Title，3D 中最大号字）"
                                     value={intro.name}
                                     onChange={(v) => setContentPath(['intro', 'name'], v)}
                                 />
                                 <TextField
-                                    label="品牌名（副标题，灰字）"
+                                    label="品牌名（Subtitle，灰字）"
                                     value={intro.brand}
                                     onChange={(v) => setContentPath(['intro', 'brand'], v)}
                                 />
@@ -1203,7 +1207,7 @@ const ContentEditorPanel = () => {
                                 />
                                 <UploadBtn
                                     dir="about"
-                                    label="上传头像（云上人物）"
+                                    label="Upload头像（云上人物）"
                                     currentUrl={intro.avatar}
                                     onUpload={(url) => setContentPath(['intro', 'avatar'], url)}
                                 />
@@ -1223,7 +1227,7 @@ const ContentEditorPanel = () => {
                         return (
                             <>
                                 <SelectField
-                                    label="奖项组（3D 场景里从左到右的三张证书）"
+                                    label="Award Group (Certificates in 3D scene)"
                                     value={awardGroup}
                                     onChange={(v) => { setAwardGroup(v); setAwardIdx(0); }}
                                 >
@@ -1232,23 +1236,23 @@ const ContentEditorPanel = () => {
                                     ))}
                                 </SelectField>
                                 <SelectField
-                                    label={`该组下的证书（共 ${items.length} 条）`}
+                                    label={`Awards in this group (Total  ${items.length}  items)`}
                                     value={String(awardIdx)}
                                     onChange={(v) => setAwardIdx(Number(v))}
                                 >
                                     {items.map((it, i) => (
-                                        <option key={i} value={i}>{it.label || `证书 ${i + 1}`}</option>
+                                        <option key={i} value={i}>{it.label || `Award ${i + 1}`}</option>
                                     ))}
                                 </SelectField>
                                 <div className="cep-item">
                                     <div className="cep-item-title">
-                                        {item.label || `证书 ${awardIdx + 1}`}
+                                        {item.label || `Award ${awardIdx + 1}`}
                                         {canRemove && (
                                             <button
                                                 type="button"
                                                 className="cep-item-del"
                                                 onClick={() => {
-                                                    // 删除当前证书（至少保留 1 条）
+                                                    // 删除当前Award（至少保留 1  items)
                                                     updateRoomContent('about', (c) => {
                                                         const g = c?.awards?.[awardGroup];
                                                         if (!g) return c;
@@ -1259,39 +1263,39 @@ const ContentEditorPanel = () => {
                                                     });
                                                     setAwardIdx((cur) => Math.max(0, Math.min(cur, items.length - 2)));
                                                 }}
-                                                title="删除该证书"
-                                                aria-label="删除证书"
+                                                title="删除该Award"
+                                                aria-label="删除Award"
                                             >
                                                 ×
                                             </button>
                                         )}
                                     </div>
                                     <TextField
-                                        label="证书标题（如「SOTD - GSAP」）"
+                                        label="Award标题（如「SOTD - GSAP」）"
                                         value={item.label}
                                         onChange={(v) => setContentPath(['awards', awardGroup, 'items', awardIdx, 'label'], v)}
                                     />
                                     <TextField
-                                        label="获奖日期（如「February 13, 2026」）"
+                                        label="Award Date (e.g. February 13, 2026)"
                                         value={item.date}
                                         onChange={(v) => setContentPath(['awards', awardGroup, 'items', awardIdx, 'date'], v)}
                                     />
                                     <TextField
-                                        label="颁奖方链接（跳转目标）"
+                                        label="Award URL"
                                         value={item.url}
                                         onChange={(v) => setContentPath(['awards', awardGroup, 'items', awardIdx, 'url'], v)}
                                     />
                                     <SelectField
-                                        label="点击证书行为"
+                                        label="点击Award行为"
                                         value={item.clickAction || 'link'}
                                         onChange={(v) => setContentPath(['awards', awardGroup, 'items', awardIdx, 'clickAction'], v)}
                                     >
-                                        <option value="link">跳转颁奖方链接</option>
-                                        <option value="zoom">放大查看证书图</option>
+                                        <option value="link">Open Link</option>
+                                        <option value="zoom">放大查看Award图</option>
                                     </SelectField>
                                     <UploadBtn
                                         dir="about"
-                                        label="上传证书图（缩略图，弹层里显示）"
+                                        label="UploadAward图（缩略图，弹层里显示）"
                                         currentUrl={item.image}
                                         onUpload={(url) => setContentPath(['awards', awardGroup, 'items', awardIdx, 'image'], url)}
                                     />
@@ -1307,7 +1311,7 @@ const ContentEditorPanel = () => {
                                                 its.push({
                                                     label: `New ${AWARD_GROUP_LABELS[awardGroup] || awardGroup}`,
                                                     date: new Date().toISOString().slice(0, 10),
-                                                    image: '/textures/about/FEATURED.webp',
+                                                    image: '/assets/projects/lullaby/lullaby_overview_01.webp',
                                                     url: '',
                                                     clickAction: 'link',
                                                 });
@@ -1316,7 +1320,7 @@ const ContentEditorPanel = () => {
                                             setAwardIdx(items.length);
                                         }}
                                     >
-                                        + 新增证书
+                                        + 新增Award
                                     </button>
                                     <span className="cep-count">{items.length} 条</span>
                                 </div>
@@ -1340,13 +1344,13 @@ const ContentEditorPanel = () => {
                                         onChange={(v) => setContentPath(['journey', 'title'], v)}
                                     />
                                     <TextField
-                                        label="阶段副标题（灰色小字）"
+                                        label="阶段Subtitle（灰色小字）"
                                         value={journey.subtitle}
                                         onChange={(v) => setContentPath(['journey', 'subtitle'], v)}
                                     />
                                 </div>
                                 <SelectField
-                                    label={`浮空岛（共 ${islands.length} 个，从左到右）`}
+                                    label={`浮空岛（共 ${islands.length}  items，从左到右）`}
                                     value={String(journeyIdx)}
                                     onChange={(v) => setJourneyIdx(Number(v))}
                                 >
@@ -1381,7 +1385,7 @@ const ContentEditorPanel = () => {
                                     />
                                     <UploadBtn
                                         dir="about"
-                                        label="上传岛贴图（岛的形状纹理）"
+                                        label="Upload岛贴图（岛的形状纹理）"
                                         currentUrl={island.image}
                                         onUpload={(url) => setContentPath(['journey', 'islands', journeyIdx, 'image'], url)}
                                     />
@@ -1390,7 +1394,7 @@ const ContentEditorPanel = () => {
                         );
                     })()}
 
-                    {/* === 阶段 4：技能（skills）==  */}
+                    {/* === 阶段 4：Discipline（skills）==  */}
                     {aboutPhase === 'skills' && (() => {
                         const skills = content?.skills || {};
                         const items = skills.items || [];
@@ -1406,65 +1410,65 @@ const ContentEditorPanel = () => {
                                         onChange={(v) => setContentPath(['skills', 'title'], v)}
                                     />
                                     <TextField
-                                        label="阶段副标题（灰色小字）"
+                                        label="阶段Subtitle（灰色小字）"
                                         value={skills.subtitle}
                                         onChange={(v) => setContentPath(['skills', 'subtitle'], v)}
                                     />
                                 </div>
                                 <SelectField
-                                    label={`气球（共 ${items.length} 个，点击 3D 中的气球会爆炸显示 label）`}
+                                    label={`气球（共 ${items.length}  items，点击 3D 中的气球会爆炸显示 label）`}
                                     value={String(skillIdx)}
                                     onChange={(v) => setSkillIdx(Number(v))}
                                 >
                                     {items.map((it, i) => (
-                                        <option key={i} value={i}>{it.label || `技能 ${i + 1}`}（{it.size}）</option>
+                                        <option key={i} value={i}>{it.label || `Discipline ${i + 1}`}（{it.size}）</option>
                                     ))}
                                 </SelectField>
                                 <div className="cep-item">
                                     <div className="cep-item-title">
-                                        {item.label || `技能 ${skillIdx + 1}`}
+                                        {item.label || `Discipline ${skillIdx + 1}`}
                                         {canRemove && (
                                             <button
                                                 type="button"
                                                 className="cep-item-del"
                                                 onClick={() => removeSkillItem(skillIdx)}
-                                                title="删除该气球"
-                                                aria-label="删除气球"
+                                                title="Remove balloon"
+                                                aria-label="Delete balloon"
                                             >
                                                 ×
                                             </button>
                                         )}
                                     </div>
                                     <TextField
-                                        label="技能名（点击气球后显示的文字）"
+                                        label="Discipline Name"
                                         value={item.label}
                                         onChange={(v) => setContentPath(['skills', 'items', skillIdx, 'label'], v)}
                                     />
                                     <SelectField
-                                        label="气球尺寸（决定大小）"
+                                        label="Balloon Size"
                                         value={item.size || 'small'}
                                         onChange={(v) => setContentPath(['skills', 'items', skillIdx, 'size'], v)}
                                     >
-                                        <option value="large">大（主要技能）</option>
-                                        <option value="medium">中（散布）</option>
-                                        <option value="small">小（背景）</option>
+                                        <option value="large">Large (Primary)</option>
+                                        <option value="medium">Medium (Secondary)</option>
+                                        <option value="small">Small (Accent)</option>
                                     </SelectField>
                                     <UploadBtn
                                         dir="about"
-                                        label="上传素描气球贴图"
+                                        label="Upload Sketch Balloon Texture"
                                         currentUrl={item.texture}
                                         onUpload={(url) => setContentPath(['skills', 'items', skillIdx, 'texture'], url)}
                                     />
                                     <UploadBtn
                                         dir="about"
-                                        label="上色气球贴图（hover 时显示）"
+                                        label="Upload Painted Balloon (Hover)"
                                         currentUrl={item.paintedTexture}
                                         onUpload={(url) => setContentPath(['skills', 'items', skillIdx, 'paintedTexture'], url)}
                                     />
                                 </div>
                                 <div className="cep-item-actions">
-                                    <button type="button" className="cep-btn" onClick={addSkillItem}>+ 新增气球</button>
-                                    <span className="cep-count">{items.length} 个</span>
+                                    <button type="button" className="cep-btn" onClick={addSkillItem}>+ Add Balloon</button>
+                                    <span className="cep-count">{items.length}  items</span>
                                 </div>
                             </>
                         );
@@ -1479,30 +1483,30 @@ const ContentEditorPanel = () => {
                 <div className="cep-room">
                     <div className="cep-item">
                         <TextField
-                            label="收件邮箱（MESSAGE 桶 → mailto）"
+                            label="Contact Email (mailto)"
                             value={content?.email || ''}
                             onChange={(v) => setContentPath(['email'], v)}
                         />
                     </div>
-                    <div className="cep-section-title">社交链接（桶）</div>
+                    <div className="cep-section-title">Social Links</div>
                     {socials.map((s, i) => (
                         <div className="cep-item" key={s.id || `social-${i}`}>
                             <div className="cep-item-title">
-                                {s.label || `链接 ${i + 1}`}
+                                {s.label || `Link ${i + 1}`}
                                 {socials.length > 1 && (
                                     <button
                                         type="button"
                                         className="cep-item-del"
                                         onClick={() => removeSocial(i)}
-                                        title="删除该链接"
-                                        aria-label="删除链接"
+                                        title="删除该Link"
+                                        aria-label="删除Link"
                                     >
                                         ×
                                     </button>
                                 )}
                             </div>
-                            <TextField label="显示文字" value={s.label || ''} onChange={(v) => setSocialField(i, 'label', v)} />
-                            <TextField label="链接 URL" value={s.url || ''} onChange={(v) => setSocialField(i, 'url', v)} />
+                            <TextField label="Display Label" value={s.label || ''} onChange={(v) => setSocialField(i, 'label', v)} />
+                            <TextField label="Link URL" value={s.url || ''} onChange={(v) => setSocialField(i, 'url', v)} />
                         </div>
                     ))}
                 </div>
@@ -1512,29 +1516,29 @@ const ContentEditorPanel = () => {
         return null;
     };
 
-    // ============ 走廊门编辑器 ============
+    // ============ Doors编辑器 ============
     const renderCorridorEditor = () => (
         <div className="cep-room">
-            <SelectField label="选择房间（走廊门）" value={corridorRoomId} onChange={(v) => setCorridorRoomId(v)}>
+            <SelectField label="Select Room（Doors）" value={corridorRoomId} onChange={(v) => setCorridorRoomId(v)}>
                 {rooms.map((r) => (
                     <option key={r.id} value={r.id}>{r.label || r.id}</option>
                 ))}
             </SelectField>
             <div className="cep-item">
-                <div className="cep-item-title">门配置</div>
-                <TextField label="门牌文字 (label)" value={doorRoom?.label} onChange={(v) => setDoorField('label', v)} />
-                <TextField label="短名 (shortLabel)" value={doorRoom?.shortLabel} onChange={(v) => setDoorField('shortLabel', v)} />
-                <SelectField label="门侧 (side)" value={doorRoom?.side} onChange={(v) => setDoorField('side', v)}>
-                    <option value="left">左 (left)</option>
-                    <option value="right">右 (right)</option>
+                <div className="cep-item-title">Door Configuration</div>
+                <TextField label="Door Label (label)" value={doorRoom?.label} onChange={(v) => setDoorField('label', v)} />
+                <TextField label="Short Label (shortLabel)" value={doorRoom?.shortLabel} onChange={(v) => setDoorField('shortLabel', v)} />
+                <SelectField label="Door Side (side)" value={doorRoom?.side} onChange={(v) => setDoorField('side', v)}>
+                    <option value="left">Left (left)</option>
+                    <option value="right">Right (right)</option>
                 </SelectField>
-                <TextField label="门位置 (relativeZ) 建议 -14 ~ -72" value={doorRoom?.relativeZ} onChange={(v) => setDoorField('relativeZ', Number(v) || 0)} />
-                <TextField label="门面贴图 (textures.door)" value={doorRoom?.textures?.door} onChange={(v) => setDoorTexture('door', v)} />
-                <TextField label="上色贴图 (doorPainted)" value={doorRoom?.textures?.doorPainted} onChange={(v) => setDoorTexture('doorPainted', v)} />
+                <TextField label="Door Position (relativeZ) e.g. -14 ~ -72" value={doorRoom?.relativeZ} onChange={(v) => setDoorField('relativeZ', Number(v) || 0)} />
+                <TextField label="Door textures (textures.door)" value={doorRoom?.textures?.door} onChange={(v) => setDoorTexture('door', v)} />
+                <TextField label="Door Painted Texture (doorPainted)" value={doorRoom?.textures?.doorPainted} onChange={(v) => setDoorTexture('doorPainted', v)} />
             </div>
 
-            <div className="cep-section-title">走廊场景贴图</div>
-            <p className="cep-phase-hint">地板 / 天花板 / 墙 / 门通用件 / 装饰均可换；上传后点「保存」生效</p>
+            <div className="cep-section-title">Corridor Scene Textures</div>
+            <p className="cep-phase-hint">Floors, ceiling, walls, doors and decorations can be customized.</p>
             <CorridorTextureFields textures={corridorTextures} onUpdate={updateCorridorTexture} />
         </div>
     );
@@ -1545,18 +1549,18 @@ const ContentEditorPanel = () => {
                 type="button"
                 className={`cep-toggle ${open ? 'active' : ''}`}
                 onClick={() => setOpen((o) => !o)}
-                title="实时编辑"
-                aria-label="实时编辑"
+                title="Live Editor"
+                aria-label="Live Editor"
             >
                 ✏️
             </button>
 
             {open && (
-                <div className="cep-panel" role="dialog" aria-label="实时编辑面板">
+                <div className="cep-panel" role="dialog" aria-label="Live Editor Panel">
                     <div className="cep-header">
-                        <h3>实时编辑</h3>
-                        <span className="cep-hint">E / Esc 开关</span>
-                        <button type="button" className="cep-close" onClick={() => setOpen(false)} aria-label="关闭">×</button>
+                        <h3>Live Editor</h3>
+                        <span className="cep-hint">E / Esc to toggle</span>
+                        <button type="button" className="cep-close" onClick={() => setOpen(false)} aria-label="Close">×</button>
                     </div>
 
                     {/* 标签页切换 */}
@@ -1566,42 +1570,42 @@ const ContentEditorPanel = () => {
                             className={`cep-tab ${activeTab === 'outdoor' ? 'active' : ''}`}
                             onClick={() => setActiveTab('outdoor')}
                         >
-                            屋外
+                            Entrance
                         </button>
                         <button
                             type="button"
                             className={`cep-tab ${activeTab === 'home' ? 'active' : ''}`}
                             onClick={() => setActiveTab('home')}
                         >
-                            走廊
+                            Corridor
                         </button>
                         <button
                             type="button"
                             className={`cep-tab ${activeTab === 'corridor' ? 'active' : ''}`}
                             onClick={() => setActiveTab('corridor')}
                         >
-                            走廊门
+                            Doors
                         </button>
                         <button
                             type="button"
                             className={`cep-tab ${activeTab === 'content' ? 'active' : ''}`}
                             onClick={() => setActiveTab('content')}
                         >
-                            房间内容
+                            Room Content
                         </button>
                         <button
                             type="button"
                             className={`cep-tab ${activeTab === 'font' ? 'active' : ''}`}
                             onClick={() => setActiveTab('font')}
                         >
-                            字体
+                            Typography
                         </button>
                     </div>
 
                     <div className="cep-body">
                         {activeTab === 'content' ? (
                             <>
-                                <SelectField label="选择房间" value={roomId} onChange={(v) => setRoomId(v)}>
+                                <SelectField label="Select Room" value={roomId} onChange={(v) => setRoomId(v)}>
                                     {ROOM_OPTIONS.map((r) => (
                                         <option key={r.id} value={r.id}>{r.label}</option>
                                     ))}
@@ -1619,13 +1623,13 @@ const ContentEditorPanel = () => {
                         )}
                     </div>
                     <div className="cep-footer">
-                        <span className="cep-footer-row-label">当前模块</span>
-                        <button type="button" className="cep-btn cep-footer-reset" onClick={handleReset}>恢复默认</button>
-                        <button type="button" className="cep-btn primary cep-footer-save" onClick={handleSave}>保存修改</button>
+                        <span className="cep-footer-row-label">Current Section</span>
+                        <button type="button" className="cep-btn cep-footer-reset" onClick={handleReset}>Reset Section</button>
+                        <button type="button" className="cep-btn primary cep-footer-save" onClick={handleSave}>Save Changes</button>
                         <div className="cep-footer-divider" />
-                        <span className="cep-footer-row-label">全部</span>
-                        <button type="button" className="cep-btn cep-footer-reset" onClick={handleResetAll}>恢复全部</button>
-                        <button type="button" className="cep-btn primary cep-footer-save" onClick={handleSaveAll}>保存全部</button>
+                        <span className="cep-footer-row-label">All</span>
+                        <button type="button" className="cep-btn cep-footer-reset" onClick={handleResetAll}>Reset All</button>
+                        <button type="button" className="cep-btn primary cep-footer-save" onClick={handleSaveAll}>Save All</button>
                         {saveMsg && <div className="cep-msg">{saveMsg}</div>}
                     </div>
                 </div>

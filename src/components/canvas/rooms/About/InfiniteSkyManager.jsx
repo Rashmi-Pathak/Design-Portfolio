@@ -356,9 +356,9 @@ const IntroMilestone = ({ z, scrollProgressRef, intro }) => {
                 color="#1a1a1a"
                 anchorX="center"
                 anchorY="middle"
-                font={fontForText(intro?.name || 'TOMASZ SZMAJDA')}
+                font={fontForText(intro?.name || 'SURABHI CHAUDHARY')}
             >
-                {intro?.name || 'TOMASZ SZMAJDA'}
+                {intro?.name || 'SURABHI CHAUDHARY'}
             </Text>
 
             {/* Subtitle - Brand (spreads right) */}
@@ -369,9 +369,9 @@ const IntroMilestone = ({ z, scrollProgressRef, intro }) => {
                 color="#4a4a4a"
                 anchorX="center"
                 anchorY="middle"
-                font={fontForText(intro?.brand || '(ITOM)')}
+                font={fontForText(intro?.brand || 'TEXTILE DESIGNER · NIFT DAMAN')}
             >
-                {intro?.brand || '(ITOM)'}
+                {intro?.brand || 'TEXTILE DESIGNER · NIFT DAMAN'}
             </Text>
 
             {/* Avatar on cloud - floating + spreads up-left */}
@@ -393,10 +393,10 @@ const IntroMilestone = ({ z, scrollProgressRef, intro }) => {
                 color="#555555"
                 anchorX="center"
                 anchorY="middle"
-                font={fontForText(intro?.motto1 || '"Crafting digital experiences')}
+                font={fontForText(intro?.motto1 || '"A collector of colours, patterns,')}
                 fontStyle="italic"
             >
-                {intro?.motto1 || '"Crafting digital experiences'}
+                {intro?.motto1 || '"A collector of colours, patterns,'}
             </Text>
 
             {/* Motto - Line 2 (spreads left) */}
@@ -407,10 +407,10 @@ const IntroMilestone = ({ z, scrollProgressRef, intro }) => {
                 color="#555555"
                 anchorX="center"
                 anchorY="middle"
-                font={fontForText(intro?.motto2 || 'that push creative boundaries"')}
+                font={fontForText(intro?.motto2 || 'stories, and ideas."')}
                 fontStyle="italic"
             >
-                {intro?.motto2 || 'that push creative boundaries"'}
+                {intro?.motto2 || 'stories, and ideas."'}
             </Text>
         </group>
     );
@@ -423,55 +423,55 @@ const AWARDS_DATA = {
     featured: {
         id: 'award-featured',
         layout: 'certificate_grid',
-        title: 'Featured Projects Collection',
+        title: 'Signature Textile Collections',
         items: [
-            { label: 'Featured - Awwwards', date: 'May 2025', image: '/textures/about/FEATURED.webp', url: 'https://awwwards.com' },
-            { label: 'Featured - CSS Design Awards', date: 'June 2025', image: '/textures/about/FEATURED.webp', url: 'https://cssdesignawards.com' },
-            { label: 'Featured - The FWA', date: 'July 2025', image: '/textures/about/FEATURED.webp', url: 'https://thefwa.com' },
-            { label: 'Featured - Behance', date: 'August 2025', image: '/textures/about/FEATURED.webp', url: 'https://behance.net' },
+            { label: 'Lullaby Collection', date: '2025', image: '/assets/projects/lullaby/lullaby_overview_01.webp', url: '#/lullaby' },
+            { label: 'Desi Dreamscape', date: '2025', image: '/assets/projects/desi-dreamscape/desi_overview_01.webp', url: '#/desi-dreamscape' },
+            { label: 'Gulabi Sheher', date: '2024', image: '/assets/projects/gulabi-sheher/gulabi_overview_01.webp', url: '#/gulabi-sheher' },
+            { label: 'Beyond Red', date: '2024', image: '/assets/projects/beyond-red/beyond_overview_01.webp', url: '#/beyond-red' },
         ],
         platformConfig: {
-            label: 'HONOR',
-            color: '#1a1a1a',
-            icon: '⭐'
+            label: 'COLLECTION',
+            color: '#9D123D',
+            icon: '🌸'
         }
     },
     sotd: {
         id: 'award-sotd',
         layout: 'certificate_grid',
-        title: 'Site of the Day Awards',
+        title: 'Academic & Industry Experience',
         items: [
-            { label: 'SOTD - GSAP', date: 'February 13, 2026', image: '/textures/about/SOTDAYYOUNGMULTIGSAP.webp', url: 'https://www.linkedin.com/posts/greensock_site-of-the-day-young-multi-this-immersive-activity-7427567524940017664-zU2n?utm_source=share&utm_medium=member_desktop&rcm=ACoAAE3TV6UBqXoaJXUN5-1s3ij6SQJwTRAcbCM' },
-            { label: 'SOTD - CSS Winner', date: 'January 24, 2026', image: '/textures/about/SOTDAYYOUNGMULTICSSWINNER.webp', url: 'https://www.csswinner.com/details/young-multi-official-experience/19045' },
-            { label: 'SOTD - Orpetron', date: 'January 29, 2026', image: '/textures/about/SOTDAYYOUNGMULTIORPETRON.webp', url: 'https://orpetron.com/sites/young-multi/' },
-            { label: 'SOTD - Design Nominess', date: 'February 17, 2026', image: '/textures/about/SOTDAYYOUNGMULTIDESIGNNOMINESS.webp', url: 'https://www.designnominees.com/sites/young-multi' }
+            { label: 'NIFT Daman — Textile Design', date: 'Graduating 2025', image: '/assets/character/surabhi-character.webp', url: '#/about' },
+            { label: 'Pantaloons — Kidswear Intern', date: '2024', image: '/assets/projects/lullaby/lullaby_palette_01.webp', url: '#/about' },
+            { label: 'Aptapaas — Print & Surface', date: '2024', image: '/assets/projects/desi-dreamscape/desi_palette_01.webp', url: '#/about' },
+            { label: 'Beads & Co. — Surface Design', date: '2023', image: '/assets/projects/gulabi-sheher/gulabi_palette_01.webp', url: '#/about' }
         ],
         platformConfig: {
-            label: 'AWARD',
-            color: '#1a1a1a',
-            icon: '🏆'
+            label: 'EXPERIENCE',
+            color: '#9D123D',
+            icon: '🧵'
         }
     },
     sotm: {
         id: 'award-sotm',
         layout: 'certificate_grid',
-        title: 'Site of the Month Awards',
+        title: 'Design Workshops',
         items: [],
         platformConfig: {
-            label: 'AWARD',
-            color: '#1a1a1a',
-            icon: '📅'
+            label: 'WORKSHOP',
+            color: '#9D123D',
+            icon: '🏛️'
         }
     },
     other: {
         id: 'award-other',
         layout: 'certificate_grid',
-        title: 'Other Awards',
+        title: 'Craft Research',
         items: [],
         platformConfig: {
-            label: 'PRESTIGE',
-            color: '#1a1a1a',
-            icon: '👑'
+            label: 'CRAFT',
+            color: '#9D123D',
+            icon: '✨'
         }
     }
 };

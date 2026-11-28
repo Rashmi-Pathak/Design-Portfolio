@@ -601,11 +601,11 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
                         <button
                             className="certificate-zoom-close"
                             onClick={() => setZoomItem(null)}
-                            aria-label="关闭"
+                            aria-label="Close"
                         >
                             ×
                         </button>
-                        <img src={zoomItem.image} alt={zoomItem.label || '证书'} />
+                        <img src={zoomItem.image} alt={zoomItem.label || 'Certificate'} />
                         {zoomItem.label && <div className="certificate-zoom-title">{zoomItem.label}</div>}
                         {zoomItem.url && (
                             <a
@@ -614,7 +614,7 @@ const ContentCard = ({ content, isOpen, onClose, isMobile }) => {
                                 rel="noopener noreferrer"
                                 className="certificate-zoom-link"
                             >
-                                前往颁奖方链接 ↗
+                                View Award Link ↗
                             </a>
                         )}
                     </div>

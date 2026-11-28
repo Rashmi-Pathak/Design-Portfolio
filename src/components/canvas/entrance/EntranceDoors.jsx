@@ -1,287 +1,147 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Text, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import '../shaders/RevealMaterial'; // Registers alpha-discard reveal shader
 import { playBackgroundMusic } from '../../../utils/audioManager';
 import { useAchievements } from '../../../context/AchievementsContext';
 import { useSiteConfig } from '../../../context/SiteConfigContext';
 import { isTouchDevice } from '../../../utils/deviceDetect';
 
-// 字体按内容自动选择（fontForText）：中文用中文字体、英文用英文字体
-
-
-
 /**
- * EntranceDoors Component - 3D Entrance to the Corridor
- * 
- * Doors that open and camera flies through.
- * EmptyCorridor provides the surrounding corridor context.
+ * EntranceDoors Component — Vintage Indian Textile Atelier Entrance
+ *
+ * Surabhi Chaudhary — Textile Designer (The Art of Her Imagination)
+ *
+ * Curated, sophisticated entrance courtyard:
+ * - Natural off-white brick wall facade (IMG_0223)
+ * - Natural oak/beech wood plank flooring (IMG_0207)
+ * - Handcrafted Indian Jhula with Surabhi sitting cross-legged (IMG_0219)
+ * - Grand double doors with carved arch and realistic 3D opening interaction
+ * - Symmetrical decorative planters framing the door steps
+ * - Decorative Indian textile ceramic vase on the left
+ * - White gallery cat with interactive pupil tracking on the right
+ * - Foreground lotus rangoli with flickering brass diyas
  */
 const EntranceDoors = ({
     position = [0, 0, 22],
     onComplete,
-    corridorHeight = 8, // Taller wall
-    corridorWidth = 15 // Wider wall
+    corridorHeight = 8,
+    corridorWidth = 15
 }) => {
     const leftDoorRef = useRef();
     const rightDoorRef = useRef();
-    const leftHandleRef = useRef();
-    const rightHandleRef = useRef();
-    const rightDoorMaterialRef = useRef(); // GSAP shader control
-    const leftDoorMaterialRef = useRef(); // Left door reveal control
-    const leftHandleMaterialRef = useRef(); // Left handle reveal control
-    const rightHandleMaterialRef = useRef(); // Right handle reveal control
-    const leftHandlePaintedRef = useRef(); // Painted handle mesh visibility
-    const rightHandlePaintedRef = useRef(); // Painted handle mesh visibility
     const groupRef = useRef();
     const [isOpen, setIsOpen] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
-    const [isWindowHovered, setIsWindowHovered] = useState(false);
-    const windowAvatarRef = useRef();
+    
+    // Jhula interaction
+    const [isJhulaHovered, setIsJhulaHovered] = useState(false);
+    const jhulaGroupRef = useRef();
+    const speechBubbleRef = useRef();
+    
     const { camera } = useThree();
     const { unlockAchievement } = useAchievements();
-    const { outdoorContent, fontForText } = useSiteConfig();
-    // 屋外贴图：编辑面板可改，缺省回退
-    const signUrl = outdoorContent?.textures?.sign || '/textures/entrance/sign.webp';
-    const frameUrl = outdoorContent?.textures?.frame || '/textures/doors/frame_sketch.webp';
-    const doorLeftUrl = outdoorContent?.textures?.doorLeft || '/textures/doors/door_left_sketch.webp';
-    const doorRightUrl = outdoorContent?.textures?.doorRight || '/textures/doors/door_right_sketch.webp';
-    const doorLeftPaintedUrl = outdoorContent?.textures?.doorLeftPainted || '/textures/doors/door_left_painted.webp';
-    const doorRightPaintedUrl = outdoorContent?.textures?.doorRightPainted || '/textures/doors/door_right_painted.webp';
-    const handleLeftUrl = outdoorContent?.textures?.handleLeft || '/textures/doors/handle_left_sketch.webp';
-    const handleRightUrl = outdoorContent?.textures?.handleRight || '/textures/doors/handle_right_sketch.webp';
-    const handleLeftPaintedUrl = outdoorContent?.textures?.handleLeftPainted || '/textures/doors/handle_left_painted.webp';
-    const handleRightPaintedUrl = outdoorContent?.textures?.handleRightPainted || '/textures/doors/handle_right_painted.webp';
-    const windowUrl = outdoorContent?.textures?.window || '/textures/entrance/window_sketch.webp';
-    const avatarWindowUrl = outdoorContent?.textures?.avatarWindow || '/textures/entrance/avatar_window.webp';
-    const catFrontBodyUrl = outdoorContent?.textures?.catFrontBody || '/textures/entrance/cat_front_body.webp';
-    const mouseHangingUrl = outdoorContent?.textures?.mouseHanging || '/textures/entrance/mouse_hanging.webp';
-    const bugUrl = outdoorContent?.textures?.bug || '/textures/entrance/bug_sketch.webp';
-    const inkSplashUrl = outdoorContent?.textures?.inkSplash || '/images/ink-splash.webp';
-    const brickWallUrl = outdoorContent?.textures?.brickWall || '/textures/entrance/wall_bricks_2.webp';
-    const stonePathUrl = outdoorContent?.textures?.stonePath || '/textures/entrance/stone-path.webp';
-    const treeUrl = outdoorContent?.textures?.tree || '/textures/entrance/tree_sketch.webp';
-    const potDuckUrl = outdoorContent?.textures?.potDuck || '/textures/entrance/pot_with_duck.webp';
-    // 爬虫点击后的提示文字（屋外编辑器可改，默认 "BUG FIXED!"）
-    const bugFixedText = outdoorContent?.bugText ?? 'BUG FIXED!';
+    const { outdoorContent } = useSiteConfig();
 
     const [isMobile, setIsMobile] = useState(false);
-
     useEffect(() => {
         setIsMobile(isTouchDevice() || window.innerWidth < 1000);
     }, []);
 
-    // Dla hooków tekstur musimy obliczyć to raz na starcie
-    const isMobileDevice = typeof window !== 'undefined' && (isTouchDevice() || window.innerWidth < 1000);
-    const dummyTex = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    // 1. Wall Texture — Light Oak Vertical Wood Slat Wallpaper
+    const wallTexture = useTexture(outdoorContent?.textures?.brickWall || '/assets/entrance/entrance_wood_slat_wallpaper.jpg');
+    const entranceWallTexture = useMemo(() => {
+        const tex = wallTexture.clone();
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(8.0, 2.5); // Natural architectural proportion for the vertical slat wallpaper
+        tex.needsUpdate = true;
+        return tex;
+    }, [wallTexture]);
 
-    const frameTexture = useTexture(frameUrl);
-    const doorLeftTexture = useTexture(doorLeftUrl);
-    const doorRightTexture = useTexture(doorRightUrl);
+    // 2. Floor Texture — Natural Wood Flooring (IMG_0207)
+    const woodFloorTexture = useTexture(outdoorContent?.textures?.woodFloor || '/assets/entrance/final_horizontal_wood_floor.jpg');
+    woodFloorTexture.wrapS = THREE.RepeatWrapping;
+    woodFloorTexture.wrapT = THREE.RepeatWrapping;
+    woodFloorTexture.repeat.set(6.0, 4.0);
 
-    // Mobile optimization: Don't load painted textures or handles on phones
-    const doorRightPaintedTexture = useTexture(isMobileDevice ? dummyTex : doorRightPaintedUrl);
-    const doorLeftPaintedTexture = useTexture(isMobileDevice ? dummyTex : doorLeftPaintedUrl);
-    const handleLeftTexture = useTexture(handleLeftUrl);
-    const handleLeftPaintedTexture = useTexture(isMobileDevice ? dummyTex : handleLeftPaintedUrl);
-    const handleRightTexture = useTexture(handleRightUrl);
-    const handleRightPaintedTexture = useTexture(isMobileDevice ? dummyTex : handleRightPaintedUrl);
+    // 3. Doors & Architectural Frame
+    const frameTexture = useTexture(outdoorContent?.textures?.doorFrame || '/assets/entrance/surabhi_door_frame.png');
+    const archedDoorTexture = useTexture(outdoorContent?.textures?.entranceDoor || '/assets/heritage/heritage_arched_entrance_door.png');
+    const doorLeftTexture = useTexture(outdoorContent?.textures?.doorLeft || '/assets/heritage/heritage_studded_rect_door_left.png');
+    const doorRightTexture = useTexture(outdoorContent?.textures?.doorRight || '/assets/heritage/heritage_studded_rect_door_right.png');
+    const edgeTexture = useTexture('/textures/doors/pien.webp');
 
-    // Dynamic textures for mobile
-    const doorBackTexture = useTexture(isMobileDevice ? '/textures/doors/door_back.webp' : '/textures/doors/door_back_left_sketch.webp');
-    const edgeTexture = useTexture(isMobileDevice ? '/textures/doors/pien_sketch.webp' : '/textures/doors/pien.webp');
+    // 4. Curated Decorative Elements
+    const planterTexture = useTexture(outdoorContent?.textures?.planter || '/assets/entrance/decorative_planter.png');
+    const vaseTexture = useTexture(outdoorContent?.textures?.decorativeVase || '/assets/entrance/decorative_vase.png');
+    const floralInstallationTexture = useTexture(outdoorContent?.textures?.floralInstallation || '/assets/entrance/traditional_floral_installation.png');
+    const lotusUrliTexture = useTexture(outdoorContent?.textures?.lotusUrliStand || '/assets/entrance/entrance_lotus_urli_stand.png');
+    const jhulaTexture = useTexture('/assets/entrance/surabhi_jhula.png');
+    const catTexture = useTexture(outdoorContent?.textures?.galleryCat || '/assets/entrance/gallery_cat.png');
+    const rangoliTexture = useTexture(outdoorContent?.textures?.lotusRangoli || '/assets/entrance/foreground_lotus_rangoli.png');
+    const speechBubbleTexture = useTexture(outdoorContent?.textures?.speechBubble || '/textures/entrance/speech_bubble.webp');
 
-    const bricksTexture = useTexture(brickWallUrl);
-    const stonePathTexture = useTexture(stonePathUrl);
-    // const catTexture = useTexture('/textures/entrance/cat_sketch.webp'); // Old side cat
-    const catFrontBodyTexture = useTexture(catFrontBodyUrl);
-    const windowSketchTexture = useTexture(windowUrl);
-    const avatarWindowTexture = useTexture(avatarWindowUrl);
-    const treeTexture = useTexture(treeUrl);
-    const mouseTexture = useTexture(mouseHangingUrl);
-    const potTexture = useTexture(potDuckUrl);
-    const bugTexture = useTexture(bugUrl);
-    const inkSplashTexture = useTexture(inkSplashUrl);
-    const speechBubbleTexture = useTexture('/textures/entrance/speech_bubble.webp');
-
-    // Cat Ref
+    // Cat Eye Tracking Refs
     const leftPupilRef = useRef();
     const rightPupilRef = useRef();
-    const catGroupRef = useRef(); // To get world position for tracking
-    const bugRef = useRef();
+    const catGroupRef = useRef();
 
-    // Bug Click Animation State
-    const [isBugClicked, setIsBugClicked] = useState(false);
-    const [textVisible, setTextVisible] = useState(false);
-    const [clipProgress, setClipProgress] = useState(0); // 0-1 for pencil drawing reveal
-    const inkSplashRef = useRef();
-    const handleHideDelayRef = useRef(); // Track pending gsap.delayedCall for handle visibility
-    const bugFixedTextRef = useRef();
-    const bugClickPos = useRef({ x: 0, y: 0 }); // Store click position
+    // Diya Lights Refs
+    const diyaLightRef1 = useRef();
+    const diyaLightRef2 = useRef();
 
-    // Duck Speech Bubble State (Rubber Duck Debugging)
-    const [isDuckSpeaking, setIsDuckSpeaking] = useState(false);
-    const [duckQuote, setDuckQuote] = useState('');
-    const speechBubbleRef = useRef();
-
-    // Rubber Duck Debugging Quotes
-    const duckQuotes = [
-        "Have you tried console.log()?",
-        "Did you clear the cache?",
-        "It works on my machine! 🤷",
-        "Have you turned it off and on again?",
-        "Maybe it's a CSS issue?",
-        "Check for missing semicolons!",
-        "Did you read the error message?",
-        "Have you tried Stack Overflow?",
-        "Is it plugged in?",
-        "Works in production! 🚀",
-    ];
-
-    // Bug Click Handler
-    const handleBugClick = (e) => {
-        e.stopPropagation();
-        if (isBugClicked) return; // Already clicked
-
-        // Store bug position at click time
-        if (bugRef.current) {
-            bugClickPos.current = {
-                x: bugRef.current.position.x,
-                y: bugRef.current.position.y
-            };
-        }
-
-        setIsBugClicked(true);
-        document.body.style.cursor = "auto";
-
-        // Animate ink splash scale up
-        if (inkSplashRef.current) {
-            // Position ink splash at bug's last position
-            inkSplashRef.current.position.x = bugClickPos.current.x;
-            inkSplashRef.current.position.y = bugClickPos.current.y;
-            inkSplashRef.current.scale.set(0, 0, 0);
-            inkSplashRef.current.material.opacity = 1;
-
-            gsap.to(inkSplashRef.current.scale, {
-                x: 0.8,
-                y: 0.8,
-                z: 1,
-                duration: 0.4,
-                ease: 'back.out(1.7)'
-            });
-        }
-
-        // Pencil drawing effect - smooth reveal from left to right
-        setTextVisible(true);
-        setClipProgress(0);
-
-        if (bugFixedTextRef.current) {
-            bugFixedTextRef.current.position.x = bugClickPos.current.x;
-            bugFixedTextRef.current.position.y = bugClickPos.current.y;
-        }
-
-        // Animate clip progress from 0 to 1 (reveals text like pencil drawing)
-        gsap.to({ progress: 0 }, {
-            progress: 1,
-            duration: 0.8,
-            ease: 'power1.inOut',
-            onUpdate: function () {
-                setClipProgress(this.targets()[0].progress);
-            },
-            onComplete: () => {
-                // Fade out after a delay
-                setTimeout(() => {
-                    if (inkSplashRef.current) {
-                        gsap.to(inkSplashRef.current.material, {
-                            opacity: 0,
-                            duration: 1,
-                            ease: 'power2.out'
-                        });
-                    }
-                }, 1500);
-            }
-        });
-    };
-
-    // Duck Click Handler (Rubber Duck Debugging)
-    const handleDuckClick = (e) => {
-        e.stopPropagation();
-        if (isDuckSpeaking) return; // Already speaking
-
-        // Pick random quote
-        const randomQuote = duckQuotes[Math.floor(Math.random() * duckQuotes.length)];
-        setDuckQuote(randomQuote);
-        setIsDuckSpeaking(true);
-
-        // Scale in animation for speech bubble
-        if (speechBubbleRef.current) {
-            speechBubbleRef.current.scale.set(0, 0, 0);
-            gsap.to(speechBubbleRef.current.scale, {
-                x: 1,
-                y: 1,
-                z: 1,
-                duration: 0.3,
-                ease: 'back.out(1.7)'
-            });
-        }
-
-        // Hide after 3 seconds
-        setTimeout(() => {
-            if (speechBubbleRef.current) {
-                gsap.to(speechBubbleRef.current.scale, {
-                    x: 0,
-                    y: 0,
-                    z: 0,
-                    duration: 0.2,
-                    ease: 'power2.in',
-                    onComplete: () => setIsDuckSpeaking(false)
-                });
-            } else {
-                setIsDuckSpeaking(false);
-            }
-        }, 3000);
-    };
-
-    // ... (lines omitted)
-
-
-
-    // Door dimensions - calculated from texture proportions (332x848 = 1:2.55)
-    // Door dimensions - calculated from texture proportions (332x848 = 1:2.55)
-    const doorWidth = 0.94;
-    const doorHeight = 2.4;
-    const doorOpeningWidth = doorWidth * 2; // Both doors together
+    // Dimensions — Grand Architectural Studded Double Doors
+    const floorY = -1.75;
+    const doorWidth = 1.35; // Each door leaf 1.35m -> total opening 2.70m
+    const doorHeight = 3.90; // Grand 3.90m height (leaves ample space above for visible horizontal nameplate)
+    const doorOpeningWidth = doorWidth * 2; // 2.70m
     const wallThickness = 0.07;
 
-    // Frame dimensions from texture (718x877 = 1:1.22)
-    const frameWidth = doorOpeningWidth + 0.16; // Extra for frame borders
-    const frameHeight = frameWidth * (877 / 718); // Maintain texture aspect ratio
-
-    // Floor Y must remain at standard level (-1.75) regardless of wall height
-    const floorY = -1.75;
     const doorBottomY = floorY;
-    const doorCenterY = doorBottomY + doorHeight / 2;
+    const doorCenterY = doorBottomY + doorHeight / 2; // 0.20m
+
     const wallCenterY = floorY + corridorHeight / 2;
     const topWallHeight = corridorHeight - doorHeight;
     const topWallCenterY = doorBottomY + doorHeight + topWallHeight / 2;
     const sideWallWidth = (corridorWidth - doorOpeningWidth) / 2;
 
+    // Wall geometry with precise doorway cutout (open into exhibition corridor when doors open)
+    const wallFacadeGeometry = useMemo(() => {
+        const wallShape = new THREE.Shape();
+        const halfW = 14.0;
+        const halfH = 4.75;
 
+        wallShape.moveTo(-halfW, -halfH);
+        wallShape.lineTo(halfW, -halfH);
+        wallShape.lineTo(halfW, halfH);
+        wallShape.lineTo(-halfW, halfH);
+        wallShape.lineTo(-halfW, -halfH);
 
-    // Cat Interaction State
+        const holePath = new THREE.Path();
+        const hw = doorWidth - 0.06; // 6cm overlap on sides so doors completely cover opening
+        const bottomY = floorY - wallCenterY;
+        const topY = bottomY + doorHeight - 0.06; // 6cm overlap on top
 
+        holePath.moveTo(-hw, bottomY);
+        holePath.lineTo(hw, bottomY);
+        holePath.lineTo(hw, topY);
+        holePath.lineTo(-hw, topY);
+        holePath.lineTo(-hw, bottomY);
 
-    // Handle click
+        wallShape.holes.push(holePath);
+
+        return new THREE.ShapeGeometry(wallShape);
+    }, [doorWidth, doorHeight, floorY, wallCenterY]);
+
+    // Double Doors Click Interaction
     const handleClick = (e) => {
         e.stopPropagation();
         if (isOpen || isAnimating) return;
 
-        // Reset cursor immediately on transition start
         document.body.style.cursor = "auto";
-
         setIsOpen(true);
         setIsAnimating(true);
         playBackgroundMusic(outdoorContent?.music);
@@ -293,51 +153,34 @@ const EntranceDoors = ({
             }
         });
 
-        // Press handles down fully (like really opening)
-        if (leftHandleRef.current) {
-            tl.to(leftHandleRef.current.rotation, {
-                z: 0.4,
-                duration: 0.15,
-                ease: 'power2.out'
-            }, 0);
-        }
-        if (rightHandleRef.current) {
-            tl.to(rightHandleRef.current.rotation, {
-                z: -0.4,
-                duration: 0.15,
-                ease: 'power2.out'
-            }, 0);
-        }
-
-        // Open doors - smoother angle (matches SegmentDoors)
+        // Open doors outward smoothly with natural stagger
         tl.to(leftDoorRef.current.rotation, {
             y: -Math.PI * 0.55,
-            duration: 0.9,
+            duration: 1.0,
             ease: 'power2.out'
-        }, 0.1);
+        }, 0.05);
 
         tl.to(rightDoorRef.current.rotation, {
             y: Math.PI * 0.55,
-            duration: 0.9,
+            duration: 1.0,
             ease: 'power2.out'
-        }, 0.1);
+        }, 0.12);
 
-        // Camera flies through - STOP CLOSER to avatar/ITOM
+        // Camera flight forward through the open doors into exhibition corridor
         tl.to(camera.position, {
-            z: 11,  // Closer stop point (was 11)
-            y: 0.2, // Match hook's base Y position
+            z: 11,
+            y: 0.2,
             duration: 1.8,
             ease: 'power2.inOut'
-        }, 0.3);
+        }, 0.25);
     };
 
-    // Handle hover - doors slightly open to indicate interactivity
+    // Door Hover
     const handlePointerEnter = () => {
         if (isOpen || isAnimating || isMobile) return;
         setIsHovered(true);
         document.body.style.cursor = "pointer";
 
-        // Slightly open doors on hover
         gsap.to(leftDoorRef.current.rotation, {
             y: -0.08,
             duration: 0.3,
@@ -350,62 +193,6 @@ const EntranceDoors = ({
             ease: 'power2.out',
             overwrite: true
         });
-
-        // Rotate handles down slightly (hint effect)
-        if (leftHandleRef.current) {
-            gsap.to(leftHandleRef.current.rotation, {
-                z: 0.1,
-                duration: 0.2,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (rightHandleRef.current) {
-            gsap.to(rightHandleRef.current.rotation, {
-                z: -0.1,
-                duration: 0.2,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-
-        // Brush-stroke reveal: discard sketch pixels to show painted door beneath
-        if (rightDoorMaterialRef.current) {
-            gsap.to(rightDoorMaterialRef.current, {
-                uProgress: 1.0,
-                duration: 0.8,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (leftDoorMaterialRef.current) {
-            gsap.to(leftDoorMaterialRef.current, {
-                uProgress: 1.0,
-                duration: 0.8,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (leftHandleMaterialRef.current) {
-            gsap.to(leftHandleMaterialRef.current, {
-                uProgress: 1.0,
-                duration: 0.8,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (rightHandleMaterialRef.current) {
-            gsap.to(rightHandleMaterialRef.current, {
-                uProgress: 1.0,
-                duration: 0.8,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        // Show painted handles (kill any pending hide from previous leave)
-        if (handleHideDelayRef.current) handleHideDelayRef.current.kill();
-        if (leftHandlePaintedRef.current) leftHandlePaintedRef.current.visible = true;
-        if (rightHandlePaintedRef.current) rightHandlePaintedRef.current.visible = true;
     };
 
     const handlePointerLeave = () => {
@@ -413,7 +200,6 @@ const EntranceDoors = ({
         setIsHovered(false);
         document.body.style.cursor = "auto";
 
-        // Close doors back
         gsap.to(leftDoorRef.current.rotation, {
             y: 0,
             duration: 0.3,
@@ -426,616 +212,329 @@ const EntranceDoors = ({
             ease: 'power2.out',
             overwrite: true
         });
-
-        // Reset handles
-        if (leftHandleRef.current) {
-            gsap.to(leftHandleRef.current.rotation, {
-                z: 0,
-                duration: 0.2,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (rightHandleRef.current) {
-            gsap.to(rightHandleRef.current.rotation, {
-                z: 0,
-                duration: 0.2,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-
-        // Reverse brush-stroke reveal
-        if (rightDoorMaterialRef.current) {
-            gsap.to(rightDoorMaterialRef.current, {
-                uProgress: 0.0,
-                duration: 0.5,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (leftDoorMaterialRef.current) {
-            gsap.to(leftDoorMaterialRef.current, {
-                uProgress: 0.0,
-                duration: 0.5,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (leftHandleMaterialRef.current) {
-            gsap.to(leftHandleMaterialRef.current, {
-                uProgress: 0.0,
-                duration: 0.5,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-        if (rightHandleMaterialRef.current) {
-            gsap.to(rightHandleMaterialRef.current, {
-                uProgress: 0.0,
-                duration: 0.5,
-                ease: 'power2.out',
-                overwrite: true
-            });
-        }
-
-        // Hide painted handles after reverse animation completes
-        handleHideDelayRef.current = gsap.delayedCall(0.55, () => {
-            if (leftHandlePaintedRef.current) leftHandlePaintedRef.current.visible = false;
-            if (rightHandlePaintedRef.current) rightHandlePaintedRef.current.visible = false;
-        });
     };
 
-
-
-    // --- Cat Eye Tracking Logic ---
-    useFrame((state) => {
-        if (!leftPupilRef.current || !rightPupilRef.current) return;
-
-        // Mouse position in normalized device reference (-1 to +1)
-        const { x, y } = state.pointer;
-
-        // Configuration
-        const MAX_EYE_MOVEMENT = 0.015; // How far pupils can move from center
-
-        // Simple mapping
-        const targetX = x * MAX_EYE_MOVEMENT * 2;
-        const targetY = y * MAX_EYE_MOVEMENT * 2;
-
-        // Smoothly interpolate current pupil position to target
-        // Left Eye Original: [-0.063, 0.27]
-        leftPupilRef.current.position.x = THREE.MathUtils.lerp(leftPupilRef.current.position.x, -0.075 + targetX, 0.1);
-        leftPupilRef.current.position.y = THREE.MathUtils.lerp(leftPupilRef.current.position.y, 0.28 + targetY, 0.1);
-
-        // Right Eye Original: [0.0615, 0.27]
-        rightPupilRef.current.position.x = THREE.MathUtils.lerp(rightPupilRef.current.position.x, 0.043 + targetX, 0.1);
-        rightPupilRef.current.position.y = THREE.MathUtils.lerp(rightPupilRef.current.position.y, 0.28 + targetY, 0.1);
-    });
-
-    // --- Mouse Swinging Animation ---
-    const mousePivotRef = useRef();
-    useFrame(({ clock }) => {
-        if (mousePivotRef.current) {
-            // Gentle swing: sin wave
-            // Amplitude: 0.05 radians (approx 3 degrees)
-            // Speed: 1.5
-            mousePivotRef.current.rotation.x = Math.sin(clock.elapsedTime * 1.5) * 0.05;
-        }
-
-        // --- Bug Animation ---
-        if (bugRef.current) {
-            const time = clock.elapsedTime;
-            // Wandering logic: slightly complex sine waves for "random" walking felt
-            // Initial Pos: [2.5, floorY + 3.0, 0.16] (Above window)
-            // Range: +/- 0.3 in X, +/- 0.3 in Y
-
-            const xOffset = Math.sin(time * 0.8) * 0.3 + Math.sin(time * 1.5) * 0.1;
-            const yOffset = Math.cos(time * 0.6) * 0.2 + Math.cos(time * 1.1) * 0.1;
-
-            bugRef.current.position.x = 3 + xOffset;
-            bugRef.current.position.y = (floorY + 3.8) + yOffset;
-
-            // Random rotation jitter
-            bugRef.current.rotation.z = Math.sin(time * 5) * 0.1 + Math.atan2(yOffset, xOffset) * 0.2;
-        }
-    });
-
-
-
-    // Helper for window hover
-    const handleWindowEnter = (e) => {
+    // Jhula with Surabhi Hover & Tap Interaction
+    const handleJhulaEnter = (e) => {
         e.stopPropagation();
-        setIsWindowHovered(true);
+        setIsJhulaHovered(true);
         document.body.style.cursor = "pointer";
 
-        if (windowAvatarRef.current) {
-            gsap.to(windowAvatarRef.current.position, {
-                x: 2.5,
-                duration: 0.5,
-                ease: 'back.out(1.7)',
-                overwrite: true
-            });
-            gsap.to(windowAvatarRef.current.rotation, {
-                z: 0.1,
-                duration: 0.5,
-                ease: 'power2.out',
-                overwrite: true
+        if (speechBubbleRef.current) {
+            gsap.to(speechBubbleRef.current.scale, {
+                x: 1,
+                y: 1,
+                z: 1,
+                duration: 0.35,
+                ease: 'back.out(1.7)'
             });
         }
     };
 
-    const handleWindowLeave = (e) => {
+    const handleJhulaLeave = (e) => {
         e.stopPropagation();
-        setIsWindowHovered(false);
+        setIsJhulaHovered(false);
         document.body.style.cursor = "auto";
 
-        if (windowAvatarRef.current) {
-            gsap.to(windowAvatarRef.current.position, {
-                x: 3.5,
-                duration: 0.4,
-                ease: 'power2.in',
-                overwrite: true
-            });
-            gsap.to(windowAvatarRef.current.rotation, {
+        if (speechBubbleRef.current) {
+            gsap.to(speechBubbleRef.current.scale, {
+                x: 0,
+                y: 0,
                 z: 0,
-                duration: 0.4,
-                ease: 'power2.in',
-                overwrite: true
+                duration: 0.25,
+                ease: 'power2.in'
             });
         }
     };
 
-    // Frame center Y - aligned with doors
-    const frameCenterY = doorBottomY + frameHeight / 2;
+    // Physics & Idle Animations
+    useFrame((state) => {
+        const time = state.clock.elapsedTime;
 
-    const facadeYOffset = -1.65;
+        // Subtle jhula idle sway
+        if (jhulaGroupRef.current) {
+            jhulaGroupRef.current.rotation.z = Math.sin(time * 1.4) * 0.012;
+        }
 
+        // Cat pupil tracking cursor
+        if (leftPupilRef.current && rightPupilRef.current) {
+            const { x, y } = state.pointer;
+            const MAX_EYE_MOVEMENT = 0.012;
+            const targetX = x * MAX_EYE_MOVEMENT;
+            const targetY = y * MAX_EYE_MOVEMENT;
 
-    const pathWidth = frameWidth + 0.4;
-    // New texture is 1005x2317 (approx 1:2.3 ratio). 
-    // Width 2.44 * 2.3 = ~5.6 height.
-    const pathLength = 5.62;
+            leftPupilRef.current.position.x = THREE.MathUtils.lerp(leftPupilRef.current.position.x, -0.042 + targetX, 0.1);
+            leftPupilRef.current.position.y = THREE.MathUtils.lerp(leftPupilRef.current.position.y, 0.12 + targetY, 0.1);
+
+            rightPupilRef.current.position.x = THREE.MathUtils.lerp(rightPupilRef.current.position.x, 0.042 + targetX, 0.1);
+            rightPupilRef.current.position.y = THREE.MathUtils.lerp(rightPupilRef.current.position.y, 0.12 + targetY, 0.1);
+        }
+
+        // Diya flickering warm glow
+        if (diyaLightRef1.current) {
+            diyaLightRef1.current.intensity = 0.45 + Math.sin(time * 7) * 0.12 + Math.cos(time * 13) * 0.08;
+        }
+        if (diyaLightRef2.current) {
+            diyaLightRef2.current.intensity = 0.45 + Math.cos(time * 8) * 0.12 + Math.sin(time * 11) * 0.08;
+        }
+    });
 
     return (
         <group ref={groupRef} position={[position[0], 0, position[2]]}>
 
-            {/* === STONE PATH FLOOR (On Top - in front of entrance) === */}
-            {/* WYSOKOŚĆ STONE PATH: zmień 'floorY + 0.02' - większa liczba = wyżej */}
+            {/* === 1. NATURAL WOOD FLOORING (Full Screen Coverage) === */}
             <mesh
-                position={[0, floorY + 0.02, pathLength / 2]}
+                position={[0, floorY + 0.01, 5.0]}
                 rotation={[-Math.PI / 2, 0, 0]}
             >
-                <planeGeometry args={[pathWidth, pathLength]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={stonePathTexture}
-                    transparent={true}
+                <planeGeometry args={[28.0, 14.0]} />
+                <meshBasicMaterial
+                    color="#ffffff"
+                    map={woodFloorTexture}
                 />
             </mesh>
 
+            {/* === 2. FOREGROUND LOTUS RANGOLI WITH FLICKERING DIYAS === */}
+            <group position={[0, floorY + 0.035, 3.2]}>
+                <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                    <planeGeometry args={[3.6, 2.4]} />
+                    <meshBasicMaterial
+                        color="#ffffff"
+                        map={rangoliTexture}
+                        transparent={true}
+                        depthWrite={false}
+                    />
+                </mesh>
+                {/* Brass Diya Light Points */}
+                <pointLight
+                    ref={diyaLightRef1}
+                    position={[-0.85, 0.18, 0.3]}
+                    color="#ffaa44"
+                    distance={2.5}
+                    intensity={0.5}
+                />
+                <pointLight
+                    ref={diyaLightRef2}
+                    position={[0.85, 0.18, -0.3]}
+                    color="#ffaa44"
+                    distance={2.5}
+                    intensity={0.5}
+                />
+            </group>
 
-            {/* LEFT WALL PANEL */}
+            {/* === 3. STRUCTURAL WALL PANELS === */}
             <mesh position={[-(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" roughness={0.95} />
+                <meshBasicMaterial color="#f0ede8" />
             </mesh>
-
-            {/* RIGHT WALL PANEL */}
             <mesh position={[(doorOpeningWidth / 2 + sideWallWidth / 2), wallCenterY, 0]}>
                 <boxGeometry args={[sideWallWidth, corridorHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" roughness={0.95} />
+                <meshBasicMaterial color="#f0ede8" />
             </mesh>
-
-            {/* TOP WALL PANEL */}
             <mesh position={[0, topWallCenterY, 0]}>
                 <boxGeometry args={[doorOpeningWidth, topWallHeight, wallThickness]} />
-                <meshBasicMaterial color="#e0e0e0" roughness={0.95} />
+                <meshBasicMaterial color="#f0ede8" />
             </mesh>
 
-            {/* === BRICK FACADE === */}
-            {/* 
-                DOSTOSOWANIE OBRAZKA (TEXTURE ADJUSTMENT):
-                1. args={[Szerokość, Wysokość]} - Rozmiar obrazka
-                2. facadeYOffset - Przesunięcie góra/dół (np. -1 obniży, 1 podwyższy)
-            */}
-            <mesh position={[0, wallCenterY + facadeYOffset + 1.65, 0.15]}>
-                {/* args={[Szerokość, Wysokość]} - Zmieniaj te liczby (np. 7, 8) */}
-                <planeGeometry args={[16., 8]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={bricksTexture}
-                    transparent={true}
-                    alphaTest={0.01}
-                    roughness={0.9}
+            {/* === 4. VERTICAL WOOD SLAT WALL FACADE (Matching Hallway Wall) === */}
+            <mesh position={[0, wallCenterY, 0.06]} geometry={wallFacadeGeometry}>
+                <meshBasicMaterial
+                    color="#ffffff"
+                    map={entranceWallTexture}
+                    side={THREE.DoubleSide}
                 />
             </mesh>
 
-            {/* === TEXTURED FRAME === */}
-            <mesh position={[0, frameCenterY, 0.12]}>
-                <planeGeometry args={[frameWidth, frameHeight]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={frameTexture}
+            {/* Architectural Deep Walnut Inner Door Frame Jambs (Trimming the cutout) */}
+            <group position={[0, 0, 0.05]}>
+                {/* Top Jamb */}
+                <mesh position={[0, doorBottomY + doorHeight - 0.03, 0]}>
+                    <boxGeometry args={[doorOpeningWidth + 0.04, 0.06, 0.12]} />
+                    <meshBasicMaterial color="#2d1c12" />
+                </mesh>
+                {/* Left Jamb */}
+                <mesh position={[-doorWidth + 0.03, doorCenterY, 0]}>
+                    <boxGeometry args={[0.06, doorHeight, 0.12]} />
+                    <meshBasicMaterial color="#2d1c12" />
+                </mesh>
+                {/* Right Jamb */}
+                <mesh position={[doorWidth - 0.03, doorCenterY, 0]}>
+                    <boxGeometry args={[0.06, doorHeight, 0.12]} />
+                    <meshBasicMaterial color="#2d1c12" />
+                </mesh>
+            </group>
+
+            {/* === 5. GRAND HERITAGE STUDDED RECTANGULAR ENTRANCE DOUBLE DOORS === */}
+            {/* LEFT STUDDED DOOR LEAF (Hinged at left edge: -doorWidth) */}
+            <group ref={leftDoorRef} position={[-doorWidth, doorCenterY, 0.12]}>
+                <mesh
+                    position={[doorWidth / 2, 0, 0.02]}
+                    onClick={handleClick}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerLeave={handlePointerLeave}
+                >
+                    <planeGeometry args={[doorWidth, doorHeight]} />
+                    <meshBasicMaterial
+                        color="#ffffff"
+                        map={doorLeftTexture}
+                        transparent={true}
+                        alphaTest={0.05}
+                        depthWrite={false}
+                    />
+                </mesh>
+                {/* 3D Door Thickness — 100% full coverage in rich teak/walnut wood */}
+                <mesh position={[doorWidth / 2, 0, -0.015]}>
+                    <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
+                    <meshBasicMaterial color="#3a2214" roughness={0.7} />
+                </mesh>
+                {/* Overlapping Center Astragal / Meeting Seam Strip */}
+                <mesh position={[doorWidth - 0.01, 0, 0.01]}>
+                    <boxGeometry args={[0.04, doorHeight, 0.02]} />
+                    <meshBasicMaterial color="#2a170c" roughness={0.7} />
+                </mesh>
+            </group>
+
+            {/* RIGHT STUDDED DOOR LEAF (Hinged at right edge: +doorWidth) */}
+            <group ref={rightDoorRef} position={[doorWidth, doorCenterY, 0.12]}>
+                <mesh
+                    position={[-doorWidth / 2, 0, 0.02]}
+                    onClick={handleClick}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerLeave={handlePointerLeave}
+                >
+                    <planeGeometry args={[doorWidth, doorHeight]} />
+                    <meshBasicMaterial
+                        color="#ffffff"
+                        map={doorRightTexture}
+                        transparent={true}
+                        alphaTest={0.05}
+                        depthWrite={false}
+                    />
+                </mesh>
+                {/* 3D Door Thickness — 100% full coverage in rich teak/walnut wood */}
+                <mesh position={[-doorWidth / 2, 0, -0.015]}>
+                    <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
+                    <meshBasicMaterial color="#3a2214" roughness={0.7} />
+                </mesh>
+            </group>
+
+            {/* === 6. CARVED WOODEN PEDESTAL STANDS WITH LOTUS URLI BOWLS (FRAMING BOTH SIDES OF ENTRANCE GATE) === */}
+            {/* Left Entrance Lotus Urli Stand */}
+            <group position={[-2.05, floorY, 0.40]}>
+                {/* Floor Contact Shadow */}
+                <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                    <circleGeometry args={[0.36, 24]} />
+                    <meshBasicMaterial color="#140d07" transparent={true} opacity={0.35} depthWrite={false} />
+                </mesh>
+                {/* Carved Stand & Lotus Urli Pot Mesh */}
+                <mesh position={[0, 1.57 / 2, 0]}>
+                    <planeGeometry args={[0.90, 1.57]} />
+                    <meshBasicMaterial
+                        color="#ffffff"
+                        map={lotusUrliTexture}
+                        transparent={true}
+                        alphaTest={0.05}
+                        depthWrite={false}
+                    />
+                </mesh>
+            </group>
+
+            {/* Right Entrance Lotus Urli Stand */}
+            <group position={[2.05, floorY, 0.40]}>
+                {/* Floor Contact Shadow */}
+                <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                    <circleGeometry args={[0.36, 24]} />
+                    <meshBasicMaterial color="#140d07" transparent={true} opacity={0.35} depthWrite={false} />
+                </mesh>
+                {/* Carved Stand & Lotus Urli Pot Mesh */}
+                <mesh position={[0, 1.57 / 2, 0]}>
+                    <planeGeometry args={[0.90, 1.57]} />
+                    <meshBasicMaterial
+                        color="#ffffff"
+                        map={lotusUrliTexture}
+                        transparent={true}
+                        alphaTest={0.05}
+                        depthWrite={false}
+                    />
+                </mesh>
+            </group>
+
+            {/* === 7. LEFT SIDE: TRADITIONAL INDIAN FLORAL INSTALLATION (image 20261115-113013) === */}
+            {/* Large decorative installation: banana leaves, white/pink flowers, golden pots, carved stands, golden elephant */}
+            <mesh position={[-5.3, floorY + 1.5, 0.75]}>
+                <planeGeometry args={[3.34, 3.0]} />
+                <meshBasicMaterial
+                    color="#ffffff"
+                    map={floralInstallationTexture}
                     transparent={true}
-                    alphaTest={0.1}
-                    roughness={0.9}
                     depthWrite={false}
                 />
             </mesh>
 
-            {/* LEFT DOOR */}
-            <group ref={leftDoorRef} position={[-doorWidth, doorCenterY, 0]}>
-                {/* Solid 3D Door Body with edge texture */}
-                <mesh
-                    position={[doorWidth / 2, 0, 0.06]}
-                    onClick={handleClick}
-                    onPointerEnter={handlePointerEnter}
-                    onPointerLeave={handlePointerLeave}
-                >
-                    <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
-                    <meshBasicMaterial color="#e0e0e0" map={edgeTexture} roughness={0.9} />
-                </mesh>
-
-                {/* Painted layer (behind sketch) - left door */}
-                {!isMobile && (
-                    <mesh position={[doorWidth / 2, 0, 0.088]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={doorLeftPaintedTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            roughness={0.8}
-                        />
-                    </mesh>
-                )}
-
-                {/* Sketch overlay (front) - left door brush-stroke reveal */}
-                <mesh position={[doorWidth / 2, 0, 0.09]}>
-                    <planeGeometry args={[doorWidth, doorHeight]} />
-                    <revealMaterial color="#e0e0e0"
-                        ref={leftDoorMaterialRef}
-                        map={doorLeftTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        roughness={0.8}
-                        depthWrite={false}
-                        uProgress={0.0}
-                    />
-                </mesh>
-
-                {/* Back Texture Face (mirrored) */}
-                <mesh position={[doorWidth / 2, 0, 0.03]} rotation={[0, Math.PI, 0]} scale={[-1, 1, 1]}>
-                    <planeGeometry args={[doorWidth, doorHeight]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBackTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        roughness={0.8}
-                        side={2}
-                    />
-                </mesh>
-
-                {/* Handle Layer (animated) - pivot at screw center (292,459 on 332x848 texture) */}
-                <group ref={leftHandleRef} position={[doorWidth / 2 + 0.357, -0.099, 0.10]}>
-                    {/* Painted handle (behind) - hidden until hover */}
-                    {!isMobile && (
-                        <mesh ref={leftHandlePaintedRef} position={[-0.357, 0.09, -0.001]} visible={false}>
-                            <planeGeometry args={[doorWidth, doorHeight]} />
-                            <meshBasicMaterial color="#e0e0e0"
-                                map={handleLeftPaintedTexture}
-                                transparent={true}
-                                alphaTest={0.5}
-                                depthWrite={false}
-                            />
-                        </mesh>
-                    )}
-                    {/* Sketch handle overlay (front) */}
-                    <mesh position={[-0.357, 0.099, 0]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <revealMaterial color="#e0e0e0"
-                            ref={leftHandleMaterialRef}
-                            map={handleLeftTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            depthWrite={false}
-                            uProgress={0.0}
-                        />
-                    </mesh>
-                </group>
-            </group>
-
-            {/* RIGHT DOOR */}
-            <group ref={rightDoorRef} position={[doorWidth, doorCenterY, 0]}>
-                {/* Solid 3D Door Body with edge texture */}
-                <mesh
-                    position={[-doorWidth / 2, 0, 0.06]}
-                    onClick={handleClick}
-                    onPointerEnter={handlePointerEnter}
-                    onPointerLeave={handlePointerLeave}
-                >
-                    <boxGeometry args={[doorWidth, doorHeight, 0.04]} />
-                    <meshBasicMaterial color="#e0e0e0" map={edgeTexture} roughness={0.9} />
-                </mesh>
-
-                {/* Painted layer (behind sketch) - revealed when sketch fades out on hover */}
-                {!isMobile && (
-                    <mesh position={[-doorWidth / 2, 0, 0.088]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={doorRightPaintedTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            roughness={0.8}
-                        />
-                    </mesh>
-                )}
-
-                {/* Sketch overlay (front) - brush-stroke discard reveals painted beneath */}
-                <mesh position={[-doorWidth / 2, 0, 0.09]}>
-                    <planeGeometry args={[doorWidth, doorHeight]} />
-                    <revealMaterial color="#e0e0e0"
-                        ref={rightDoorMaterialRef}
-                        map={doorRightTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        roughness={0.8}
-                        depthWrite={false}
-                        uProgress={0.0}
-                    />
-                </mesh>
-
-                {/* Back Texture Face */}
-                <mesh position={[-doorWidth / 2, 0, 0.03]} rotation={[0, Math.PI, 0]}>
-                    <planeGeometry args={[doorWidth, doorHeight]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={doorBackTexture}
-                        transparent={true}
-                        alphaTest={0.5}
-                        roughness={0.8}
-                    />
-                </mesh>
-
-                {/* Handle Layer (animated) - pivot at screw center (40,459 on 332x848 texture) */}
-                <group ref={rightHandleRef} position={[-doorWidth / 2 - 0.357, -0.099, 0.10]}>
-                    {/* Painted handle (behind) - hidden until hover */}
-                    {!isMobile && (
-                        <mesh ref={rightHandlePaintedRef} position={[0.357, 0.09, -0.001]} visible={false}>
-                            <planeGeometry args={[doorWidth, doorHeight]} />
-                            <meshBasicMaterial color="#e0e0e0"
-                                map={handleRightPaintedTexture}
-                                transparent={true}
-                                alphaTest={0.5}
-                                depthWrite={false}
-                            />
-                        </mesh>
-                    )}
-                    {/* Sketch handle overlay (front) */}
-                    <mesh position={[0.357, 0.099, 0]}>
-                        <planeGeometry args={[doorWidth, doorHeight]} />
-                        <revealMaterial color="#e0e0e0"
-                            ref={rightHandleMaterialRef}
-                            map={handleRightTexture}
-                            transparent={true}
-                            alphaTest={0.5}
-                            depthWrite={false}
-                            uProgress={0.0}
-                        />
-                    </mesh>
-                </group>
-            </group>
-
-            {/* Warm lighting - WYLACZONE */}
-            {/* <pointLight
-                position={[0, doorBottomY + doorHeight + 1, 1]}
-                intensity={0.8}
-                color="#fff8e8"
-                distance={10}
-            /> */}
-            {/* AVATAR - separate from window group, behind bricks */}
-            <mesh
-                ref={windowAvatarRef}
-                position={[3.5, 0, 0.04]}
-                rotation={[0, 0, 0]}
-            >
-                <planeGeometry args={[1.5, 1.5]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={avatarWindowTexture}
-                    transparent={true}
-                />
-            </mesh>
-
-            {/* WINDOW - positioned to the right of doors */}
+            {/* === 7. RIGHT SIDE: ILLUSTRATED JHULA WITH SURABHI (IMG_0219) === */}
             <group
-                position={[2.5, 0, 0.1]}
-                onPointerEnter={handleWindowEnter}
-                onPointerLeave={handleWindowLeave}
+                ref={jhulaGroupRef}
+                position={[5.2, floorY + 1.85, 0.7]}
+                onPointerEnter={handleJhulaEnter}
+                onPointerLeave={handleJhulaLeave}
+                onClick={handleJhulaEnter}
             >
-                {/* Window Frame Sketch - in front of bricks */}
-                <mesh position={[0, 0, 0.2]}>
-                    <planeGeometry args={[1.5, 1.5]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={windowSketchTexture}
+                {/* Carved Jhula Swing with Surabhi sitting cross-legged */}
+                <mesh position={[0, 0, 0]}>
+                    <planeGeometry args={[3.7, 3.7]} />
+                    <meshBasicMaterial
+                        color="#ffffff"
+                        map={jhulaTexture}
                         transparent={true}
-                    />
-                </mesh>
-            </group>
-
-            {/* DUCK POT (Right Side - Under Window) */}
-            <group position={[2.5, floorY + 0.45, 0.4]}>
-                {/* Pot texture */}
-                <mesh>
-                    <planeGeometry args={[3, 1.8]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={potTexture}
-                        transparent={true}
-                        alphaTest={0.01}
                         depthWrite={false}
                     />
                 </mesh>
 
-                {/* Invisible hitbox just for the duck (right side of pot) */}
-                <mesh
-                    position={[0.38, 0.1, 0.01]}
-                    onClick={handleDuckClick}
-                    onPointerEnter={() => { document.body.style.cursor = "pointer"; }}
-                    onPointerLeave={() => { document.body.style.cursor = "auto"; }}
-                >
-                    <planeGeometry args={[0.6, 0.6]} />
-                    <meshBasicMaterial color="#e0e0e0" transparent opacity={0} />
-                </mesh>
-
-                {/* Speech Bubble */}
+                {/* Friendly Greeting Speech Bubble (Positioned clearly in front) */}
                 <group
                     ref={speechBubbleRef}
-                    position={[0.9, 0.8, 0.1]}
+                    position={[-0.45, 1.15, 0.45]}
                     scale={[0, 0, 0]}
+                    renderOrder={100}
                 >
                     <mesh>
-                        <planeGeometry args={[1.8, 1.2]} />
-                        <meshBasicMaterial color="#e0e0e0"
+                        <planeGeometry args={[2.5, 1.3]} />
+                        <meshBasicMaterial
+                            color="#ffffff"
                             map={speechBubbleTexture}
                             transparent={true}
-                            alphaTest={0.01}
                             depthWrite={false}
                         />
                     </mesh>
-
-                    {/* Quote Text */}
-                    {/* ROZMIAR TEKSTU: fontSize - mniejsza = mniejszy tekst */}
-                    {/* ZAWIJANIE: maxWidth - mniejsza = wcześniejsze zawijanie */}
                     <Text
-                        position={[0, 0.1, 0.01]}
-                        fontSize={0.07}
-                        color="#1a1a1a"
+                        position={[0, 0.12, 0.02]}
+                        fontSize={0.085}
+                        color="#2a1b14"
                         anchorX="center"
                         anchorY="middle"
-                        font={fontForText(duckQuote)}
-                        maxWidth={1.4}
+                        font="/fonts/Bodoni-CondensedBold.ttf"
+                        maxWidth={2.1}
                         textAlign="center"
-                        // 长 CJK 串（如中文）必须强制按字断开，否则会横向撑爆气泡
-                        overflowWrap={/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(duckQuote || '') ? 'break-word' : 'normal'}
-                        visible={isDuckSpeaking} // Toggle visibility instead of mounting/unmounting
                     >
-                        {duckQuote || " "}
+                        {"Welcome to my textile gallery!\nStep inside & explore my world of colours,\npatterns and craftsmanship."}
                     </Text>
                 </group>
             </group>
 
-            {/* ANIMATED BUG (Right Side - Above Window) */}
-            {!isBugClicked && (
-                <mesh
-                    ref={bugRef}
-                    position={[2.5, floorY + 2.8, 0.16]}
-                    onClick={handleBugClick}
-                    onPointerEnter={() => { document.body.style.cursor = "pointer"; }}
-                    onPointerLeave={() => { document.body.style.cursor = "auto"; }}
-                >
-                    <planeGeometry args={[0.4, 0.4]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={bugTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
-                </mesh>
-            )}
-
-            {/* INK SPLASH - always mounted to preload texture/shader */}
-            <mesh
-                ref={inkSplashRef}
-                position={[2.5, floorY + 2.8, 0.17]}
-                scale={[0, 0, 0]}
-            // Removed conditional 'visible' to ensure GPU upload
-            >
-                <planeGeometry args={[2, 2]} />
-                <meshBasicMaterial color="#e0e0e0"
-                    map={inkSplashTexture}
-                    transparent={true}
-                    alphaTest={0.01}
-                    depthWrite={false}
-                />
-            </mesh>
-
-            {/* BUG FIXED! Text - always mounted to preload font */}
-            <Text
-                ref={bugFixedTextRef}
-                position={[2.5, floorY + 2.8, 0.35]} // Default pos, updated on click
-                fontSize={0.25} // Increased size slightly for CabinSketch
-                color="#1a1a1a"
-                anchorX="center"
-                anchorY="middle"
-                font={fontForText(bugFixedText)}
-                outlineWidth={0.015}
-                outlineColor="#ffffff"
-                clipRect={[-1, -0.5, -1 + (clipProgress * 2.5), 0.5]}
-            >
-                {bugFixedText}
-            </Text>
-
-
-
-
-
-            {/* TREE & MOUSE (Left Side) */}
-            <group position={[-2.9, floorY + 2.7, 1]}>
-                {/* Tree */}
-                <mesh position={[0, 0, 0]}>
-                    <planeGeometry args={[6, 8]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={treeTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
-                </mesh>
-                {/* Mouse Hanging - Pivot Group for swinging */}
-                {/* Pivot is moved UP by ~2.0 to be near the top of the string/branch */}
-                {/* Original Mesh Y was 0.02. New Pivot Y is 0.02 + 2.0 = 2.02 */}
-                {/* Mouse Hanging - Pivot Group for swinging */}
-                {/* Pivot: 421, 597px. Offset relative to center: X=0.351, Y=-0.456 */}
-                {/* Group Position shift: (-0.01, 0.02) + (0.351, -0.456) = (0.341, -0.436) */}
-                <group ref={mousePivotRef} position={[0.341, 0.02 - 0.456, 0]}>
-                    {/* Mesh moves opposite to pivot offset to keep visual position */}
-                    <mesh position={[-0.351, 0.456, 0]}>
-                        <planeGeometry args={[6, 8]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={mouseTexture}
-                            transparent={true}
-                            alphaTest={0.01}
-                            depthWrite={false}
-                        />
-                    </mesh>
-                </group>
-            </group>
-
-            {/* CAT SKETCH (Front Facing) */}
-            <group position={[-1.5, floorY + 0.6, 0.8]} ref={catGroupRef}>
-                {/* Body */}
+            {/* === 8. WHITE GALLERY CAT NEAR ENTRANCE (with interactive pupils) === */}
+            <group ref={catGroupRef} position={[3.5, floorY + 0.38, 1.4]}>
                 <mesh>
-                    <planeGeometry args={[1.5, 1.5]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={catFrontBodyTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
+                    <planeGeometry args={[0.95, 1.05]} />
+                    <meshBasicMaterial color="#ffffff" map={catTexture} transparent={true} depthWrite={false} />
                 </mesh>
-
-                {/* Left Pupil */}
-                <mesh
-                    ref={leftPupilRef}
-                    position={[-0.063, 0.27, -0.02]} // Behind cat
-                >
-                    <circleGeometry args={[0.020, 32]} />
-                    <meshBasicMaterial color="black" />
-                    {/* Oval Scale */}
-                    <group scale={[0.8, 1.2, 1]} />
+                {/* Pupils tracking pointer */}
+                <mesh ref={leftPupilRef} position={[-0.042, 0.12, -0.01]}>
+                    <circleGeometry args={[0.015, 24]} />
+                    <meshBasicMaterial color="#1a1a1a" />
                 </mesh>
-
-                {/* Right Pupil */}
-                <mesh
-                    ref={rightPupilRef}
-                    position={[0.0615, 0.27, -0.02]} // Behind cat
-                >
-                    <circleGeometry args={[0.020, 32]} />
-                    <meshBasicMaterial color="black" />
+                <mesh ref={rightPupilRef} position={[0.042, 0.12, -0.01]}>
+                    <circleGeometry args={[0.015, 24]} />
+                    <meshBasicMaterial color="#1a1a1a" />
                 </mesh>
             </group>
 
