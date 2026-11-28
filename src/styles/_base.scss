@@ -16,6 +16,7 @@
 
 html {
     font-size: 16px;
+    touch-action: none; // Prevent browser gestures from blocking 3D touch navigation
 
     @include mobile {
         font-size: 14px;
@@ -27,6 +28,7 @@ body {
     background-color: #fafafa;
     color: $color-black;
     overflow: hidden; // No scroll - 3D handles it
+    touch-action: none;
     @include smooth-text;
     @include hide-scrollbar;
 }
@@ -38,6 +40,7 @@ body {
     height: 100dvh;
     position: relative;
     overflow: hidden;
+    touch-action: none;
 }
 
 // Canvas wrapper
@@ -45,6 +48,11 @@ body {
     position: absolute;
     inset: 0;
     z-index: 1;
+    touch-action: none;
+
+    canvas {
+        touch-action: none;
+    }
 }
 
 // UI Overlay

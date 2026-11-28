@@ -48,8 +48,11 @@ const useInfiniteCamera = ({
     const justEnabled = useRef(false);
     const { unlockAchievement } = useAchievements();
 
-    // Mobile touch tracking
+    // Mobile touch & pointer tracking
     const touchStart = useRef({ x: 0, y: 0 });
+    const isTouching = useRef(false);
+    const pointerStart = useRef({ x: 0, y: 0 });
+    const isPointerTouch = useRef(false);
     const swipeGlance = useRef(0); // Horizontal swipe-based camera rotation
     const targetSwipeGlance = useRef(0);
     const useGyroscope = useRef(false);
@@ -179,37 +182,93 @@ const useInfiniteCamera = ({
         targetParallax.current.y = -normalizedY * parallaxIntensity * 0.5;
     }, [parallaxIntensity]);
 
-    // Handle touch start (mobile)
+    // Check if target is an interactive HTML UI element that should receive touch directly
+    const isInteractiveUI = (target) => {
+        if (!target || !target.closest) return false;
+        return !!target.closest('button, input, textarea, select, a, [role="button"], .audio-controls, .navigation-ui, .content-editor');
+    };
+
+    // Handle touch start (mobile & tablet)
     const handleTouchStart = useCallback((e) => {
-        // Always track touch start for potential parallax
+        if (!e.touches || e.touches.length === 0) return;
+        if (isInteractiveUI(e.target)) return;
+
         touchStart.current.x = e.touches[0].clientX;
         touchStart.current.y = e.touches[0].clientY;
+        isTouching.current = true;
     }, []);
 
-    // Handle touch move (mobile scroll + horizontal glance)
+    // Handle touch move (mobile & tablet swipe forward/backward + glance)
     const handleTouchMove = useCallback((e) => {
+        if (!isTouching.current || !e.touches || e.touches.length === 0) return;
+        if (isInteractiveUI(e.target)) return;
+
         const currentX = e.touches[0].clientX;
         const currentY = e.touches[0].clientY;
+        const deltaY = touchStart.current.y - currentY;
+        const deltaX = touchStart.current.x - currentX;
 
         // Vertical scroll - only when scroll enabled
-        if (scrollEnabledRef.current) {
-            const deltaY = (touchStart.current.y - currentY) * scrollSpeed * 1.5;
-            targetZ.current -= deltaY;
+        if (scrollEnabledRef.current && Math.abs(deltaY) > 0.5) {
+            targetZ.current -= deltaY * scrollSpeed * 2.2;
             unlockAchievement('corridor_explore');
+            if (e.cancelable) e.preventDefault();
         }
 
         // Horizontal swipe -> camera glance (works with parallax enabled)
-        if (parallaxEnabledRef.current) {
-            const deltaX = (touchStart.current.x - currentX) * 0.003; // Subtle multiplier
-            targetSwipeGlance.current += deltaX;
-
-            // Clamp to limits (±15 degrees)
+        if (parallaxEnabledRef.current && Math.abs(deltaX) > 0.5) {
+            targetSwipeGlance.current += deltaX * 0.003;
             targetSwipeGlance.current = Math.max(-MAX_SWIPE_GLANCE, Math.min(MAX_SWIPE_GLANCE, targetSwipeGlance.current));
         }
 
         touchStart.current.x = currentX;
         touchStart.current.y = currentY;
-    }, [scrollSpeed, MAX_SWIPE_GLANCE]);
+    }, [scrollSpeed, MAX_SWIPE_GLANCE, unlockAchievement]);
+
+    const handleTouchEnd = useCallback(() => {
+        isTouching.current = false;
+    }, []);
+
+    // Handle pointer events for touchscreens (Surface, touchscreen laptops, iPads, tablets)
+    const handlePointerDown = useCallback((e) => {
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+        if (isInteractiveUI(e.target)) return;
+
+        pointerStart.current.x = e.clientX;
+        pointerStart.current.y = e.clientY;
+        isPointerTouch.current = true;
+    }, []);
+
+    const handlePointerMove = useCallback((e) => {
+        if (!isPointerTouch.current) return;
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+        if (isInteractiveUI(e.target)) return;
+
+        const currentX = e.clientX;
+        const currentY = e.clientY;
+        const deltaY = pointerStart.current.y - currentY;
+        const deltaX = pointerStart.current.x - currentX;
+
+        if (scrollEnabledRef.current && Math.abs(deltaY) > 0.5) {
+            targetZ.current -= deltaY * scrollSpeed * 2.2;
+            unlockAchievement('corridor_explore');
+            if (e.cancelable) e.preventDefault();
+        }
+
+        if (parallaxEnabledRef.current && Math.abs(deltaX) > 0.5) {
+            targetSwipeGlance.current += deltaX * 0.003;
+            targetSwipeGlance.current = Math.max(-MAX_SWIPE_GLANCE, Math.min(MAX_SWIPE_GLANCE, targetSwipeGlance.current));
+        }
+
+        pointerStart.current.x = currentX;
+        pointerStart.current.y = currentY;
+    }, [scrollSpeed, MAX_SWIPE_GLANCE, unlockAchievement]);
+
+    const handlePointerUp = useCallback((e) => {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            isPointerTouch.current = false;
+        }
+    }, []);
 
     // Handle device orientation (gyroscope for mobile parallax)
     const handleDeviceOrientation = useCallback((e) => {
@@ -251,42 +310,57 @@ const useInfiniteCamera = ({
         }
     }, [handleDeviceOrientation]);
 
-    // (Removed manual doorHover listener - replaced with auto-glance in useFrame)
-
     useEffect(() => {
-        // Desktop non-scroll events
-        window.addEventListener('mousemove', handleMouseMove);
+        // Desktop mouse & keyboard events
+        window.addEventListener('wheel', handleWheel, { passive: false });
+        window.addEventListener('mousemove', handleMouseMove, { passive: true });
         window.addEventListener('keydown', handleKeyDown);
 
-        // GSAP Observer for unified scroll/touch handling
-        const scrollObserver = Observer.create({
-            target: window,
-            type: "wheel,touch,pointer",
-            onWheel: (e) => {
-                handleWheel(e.event);
-            },
-            onPress: (e) => {
-                if (e.event.touches && e.event.touches.length > 0) {
-                    handleTouchStart(e.event);
-                }
-            },
-            onDrag: (e) => {
-                if (e.event.touches && e.event.touches.length > 0) {
-                    handleTouchMove(e.event);
-                }
-            }
-        });
+        // Native touch events (mobile phones & tablets)
+        window.addEventListener('touchstart', handleTouchStart, { passive: true });
+        window.addEventListener('touchmove', handleTouchMove, { passive: false });
+        window.addEventListener('touchend', handleTouchEnd, { passive: true });
+        window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+        // Pointer events for touchscreen laptops & hybrid devices
+        window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+        window.addEventListener('pointermove', handlePointerMove, { passive: false });
+        window.addEventListener('pointerup', handlePointerUp, { passive: true });
+        window.addEventListener('pointercancel', handlePointerUp, { passive: true });
 
         // Try to enable gyroscope (will work on Android, need permission on iOS)
         requestGyroscopePermission();
 
         return () => {
-            scrollObserver.kill();
+            window.removeEventListener('wheel', handleWheel);
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('keydown', handleKeyDown);
+
+            window.removeEventListener('touchstart', handleTouchStart);
+            window.removeEventListener('touchmove', handleTouchMove);
+            window.removeEventListener('touchend', handleTouchEnd);
+            window.removeEventListener('touchcancel', handleTouchEnd);
+
+            window.removeEventListener('pointerdown', handlePointerDown);
+            window.removeEventListener('pointermove', handlePointerMove);
+            window.removeEventListener('pointerup', handlePointerUp);
+            window.removeEventListener('pointercancel', handlePointerUp);
+
             window.removeEventListener('deviceorientation', handleDeviceOrientation);
         };
-    }, [handleWheel, handleMouseMove, handleKeyDown, handleTouchStart, handleTouchMove, handleDeviceOrientation, requestGyroscopePermission]);
+    }, [
+        handleWheel,
+        handleMouseMove,
+        handleKeyDown,
+        handleTouchStart,
+        handleTouchMove,
+        handleTouchEnd,
+        handlePointerDown,
+        handlePointerMove,
+        handlePointerUp,
+        handleDeviceOrientation,
+        requestGyroscopePermission
+    ]);
 
     // Main camera update loop
     useFrame(() => {
