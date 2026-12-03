@@ -37,24 +37,24 @@
 The application is a hybrid **WebGL 3D spatial engine + full-viewport DOM exhibition platform** orchestrated by a central `SceneContext` and `SiteConfigContext`.
 
 ```mermaid
-flowchart TD
-    App["App.jsx (Root + PerformanceProvider + SiteConfigProvider)"] --> Canvas["R3F Canvas (WebGL Corridor & 3D Rooms)"]
-    App --> DOM["DOM Overlays (Exhibition Pages, HUD, Map)"]
+graph TD
+    App["App.jsx - Root & Providers"] --> Canvas["R3F WebGL Canvas"]
+    App --> DOM["DOM Overlays & HUD"]
 
-    Canvas --> Warmup["RoomWarmup (Mounts rooms at y = -500, gl.compileAsync)"]
-    Canvas --> Entrance["EntranceDoors (Z = 22) + SignSystem + EmptyCorridor"]
-    Canvas --> Manager["InfiniteCorridorManager (Active segments window)"]
-    Canvas --> Teleport["TeleportRoom (Direct mount during map jumps)"]
+    Canvas --> Warmup["RoomWarmup - Offscreen Shader Compile"]
+    Canvas --> Entrance["EntranceDoors & SignSystem"]
+    Canvas --> Manager["InfiniteCorridorManager"]
+    Canvas --> Teleport["TeleportRoom"]
 
-    Manager --> Seg["CorridorSegment (118 units/segment)"]
-    Seg --> Walls["CorridorWalls (Sawtooth angled geometry)"]
-    Seg --> Doors["8x DoorSection (Bodoni plaques + RoomInterior)"]
-    Seg --> Decor["CorridorDecorations (Sofas, Lamps, Frames, Plants)"]
-    Seg --> EndDoors["SegmentDoors (Auto-opening double doors)"]
+    Manager --> Seg["CorridorSegment - 118 Units"]
+    Seg --> Walls["CorridorWalls - Sawtooth Bays"]
+    Seg --> Doors["8x DoorSection & RoomInterior"]
+    Seg --> Decor["CorridorDecorations"]
+    Seg --> EndDoors["SegmentDoors"]
 
-    DOM --> Nav["NavigationUI + AtelierMapOverlay (SVG/CSS Floor Plan)"]
-    DOM --> Paper["PaperTransition (Torn-paper wipe between rooms)"]
-    DOM --> Rooms["Room Overlays (Lullaby, Desi Dreamscape, Neela Circus, Gulabi Sheher, La Dolce Vita, Contact, CreativeSkyHUD)"]
+    DOM --> Nav["NavigationUI & AtelierMapOverlay"]
+    DOM --> Paper["PaperTransition"]
+    DOM --> Rooms["8 Exhibition Overlays"]
 ```
 
 ### Core Contexts & Bridges
